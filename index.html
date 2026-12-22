@@ -11,6 +11,9 @@ h2{margin:10px;color:#E65100}
 .buscard .big{font-size:52px}
 .tag{display:inline-block;background:rgba(255,255,255,.25);
 padding:5px 10px;border-radius:20px;margin:3px;font-weight:700}
+.notice{background:#FFEBEE;border:2px solid #C62828;color:#B71C1C;
+font-weight:800;font-size:18px}
+#countdown{font-size:24px;font-weight:900;color:#1565C0}
 .row{display:flex;justify-content:center;gap:8px;margin:8px 0;align-items:center}
 .aisle{width:34px}
 .seat{width:56px;height:62px;border:3px solid #E65100;
@@ -44,6 +47,12 @@ color:#E65100;border:2px solid #E65100}
 </style></head><body>
 <h2>🚌 Bus Booking</h2>
 <div class="route">Kathmandu → Bardhaman → Ghatal → Panskura</div>
+<div class="box notice" id="noticeBox"></div>
+<div class="box">
+<h3>⏳ Bus Chharte Baki</h3>
+<div id="countdown">...</div>
+<div id="departMsg" style="font-weight:700;margin-top:6px"></div>
+</div>
 <div class="box buscard">
 <div class="big">🚌</div>
 <h3 style="margin:4px">Sleeper AC Bus</h3>
@@ -102,6 +111,26 @@ color:#E65100;border:2px solid #E65100}
 <div id="gpsMsg" style="margin-top:10px;font-weight:700"></div>
 </div>
 <script>
+// ===== MALIK SUDHU EI 2 TO LINE BODLABE =====
+let busChharbe = '2026-12-25T20:00:00';
+let malikMessage = '📢 Bus thik somoyei chharbe. 30 minute age asben.';
+// ===========================================
+document.getElementById('noticeBox').textContent=malikMessage;
+function updateCountdown(){
+  let target=new Date(busChharbe);
+  let diff=target-new Date();
+  let el=document.getElementById('countdown');
+  document.getElementById('departMsg').textContent=
+  '🚌 Bus chharbe: '+target.toLocaleString('en-IN');
+  if(diff<=0){el.textContent='🚌 Bus chhere geche!';return;}
+  let d=Math.floor(diff/86400000);
+  let h=Math.floor(diff/3600000)%24;
+  let m=Math.floor(diff/60000)%60;
+  let s=Math.floor(diff/1000)%60;
+  el.textContent=d+' din '+h+' ghonta '+m+' minute '+s+' second';
+}
+updateCountdown();
+setInterval(updateCountdown,1000);
 document.getElementById('date').value=new Date().toISOString().slice(0,10);
 let selected={},lastMsg='',advanceChoice=null;
 let bookedSeats=['L3','L10','L17','U2 Single'];

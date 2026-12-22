@@ -62,6 +62,14 @@ border-radius:12px;background:#2E7D32;color:#fff;cursor:pointer}
 <button onclick="book()">🎫 Book Koro</button>
 <div id="ticket"></div>
 </div>
+<div class="box">
+<h3>📍 Bus Kothay Ache?</h3>
+<p>Bus chharle ekhane live location dekhte pabe</p>
+<button onclick="showGPS()" style="background:#1565C0">
+📍 Live Location Dekho
+</button>
+<div id="gpsMsg" style="margin-top:10px;font-weight:700"></div>
+</div>
 <script>
 let selected={};
 function toggle(el,id,price){
@@ -109,5 +117,9 @@ function book(){
     '\n✅ Booking Hoye Geche!\n'+from+' → '+to+
     '\nNaam: '+name+'\nSeat: '+seats.join(', ')+
     '\nMot Taka: ₹'+total.toLocaleString('en-IN');
+}
+function showGPS(){
+  document.getElementById('gpsMsg').textContent=
+  '🚌 Bus ekhono chhareni. Chharle ekhane map dekhabe.';
 }
 </script></body></html>

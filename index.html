@@ -35,6 +35,9 @@ input,select{width:90%;padding:13px;margin:6px;font-size:17px;
 border:2px solid #ccc;border-radius:10px;background:#fff}
 button{width:94%;padding:15px;font-size:19px;font-weight:800;border:none;
 border-radius:12px;background:#2E7D32;color:#fff;cursor:pointer;margin:5px 0}
+.advBtn{width:22%;padding:12px 0;font-size:16px;background:#fff;
+color:#E65100;border:2px solid #E65100}
+.advSel{background:#E65100!important;color:#fff!important}
 #total{font-size:22px;font-weight:800;margin:10px}
 #ticket{white-space:pre-line;font-size:18px;font-weight:700;color:#1B5E20}
 .legend{font-weight:700}
@@ -76,6 +79,12 @@ border-radius:12px;background:#2E7D32;color:#fff;cursor:pointer;margin:5px 0}
 </div>
 <div class="box">
 <div id="total">Mot: ₹0</div>
+<h3>💸 Advance Koto Debe?</h3>
+<button class="advBtn" onclick="setAdvance(500,this)">₹500</button>
+<button class="advBtn" onclick="setAdvance(1000,this)">₹1,000</button>
+<button class="advBtn" onclick="setAdvance('half',this)">Ordhek</button>
+<button class="advBtn" onclick="setAdvance('full',this)">Puro</button>
+<div id="advMsg" style="font-weight:800;margin:8px"></div>
 <input id="name" placeholder="Tomar naam">
 <input id="phone" type="tel" placeholder="Phone number">
 <button onclick="book()">🎫 Book Koro</button>
@@ -94,16 +103,39 @@ border-radius:12px;background:#2E7D32;color:#fff;cursor:pointer;margin:5px 0}
 </div>
 <script>
 document.getElementById('date').value=new Date().toISOString().slice(0,10);
-let selected={},lastMsg='';
+let selected={},lastMsg='',advanceChoice=null;
 let bookedSeats=['L3','L10','L17','U2 Single'];
+function totalAmount(){
+  return Object.values(selected).reduce((a,b)=>a+b,0);
+}
+function advanceAmount(){
+  let t=totalAmount();
+  if(advanceChoice==='half')return t/2;
+  if(advanceChoice==='full')return t;
+  if(advanceChoice)return Math.min(advanceChoice,t);
+  return 0;
+}
+function refresh(){
+  let t=totalAmount(),a=advanceAmount();
+  document.getElementById('total').textContent=
+  'Mot: ₹'+t.toLocaleString('en-IN');
+  document.getElementById('advMsg').textContent=a?
+  'Advance: ₹'+a.toLocaleString('en-IN')+
+  ' | Baki bus e: ₹'+(t-a).toLocaleString('en-IN'):'';
+}
+function setAdvance(v,el){
+  advanceChoice=v;
+  document.querySelectorAll('.advBtn').forEach(function(b){
+    b.classList.remove('advSel');
+  });
+  el.classList.add('advSel');
+  refresh();
+}
 function toggle(el,id,price){
   if(bookedSeats.includes(id))return;
   if(selected[id]){delete selected[id];el.classList.remove('sel');}
   else{selected[id]=price;el.classList.add('sel');}
-  let total=Object.values(selected).reduce((a,b)=>a+b,0);
-  document.getElementById('total').textContent=
-  'Mot: ₹'+total.toLocaleString('en-IN')+
-  ' | Advance: ₹'+(total/2).toLocaleString('en-IN');
+  refresh();
 }
 let lower=document.getElementById('lower'),n=1;
 for(let r=0;r<6;r++){
@@ -142,12 +174,13 @@ function book(){
   if(!date){alert('Tarikh bechho');return;}
   if(from===to){alert('Utha ar nama ek jayga hobe na');return;}
   if(!seats.length){alert('Age seat bechho');return;}
+  if(!advanceChoice){alert('Advance koto debe bechho');return;}
   if(!name||phone.length<10){alert('Naam ar thik phone number dao');return;}
-  let total=Object.values(selected).reduce((a,b)=>a+b,0);
+  let t=totalAmount(),a=advanceAmount();
   lastMsg='🚌 Bus Booking\nTarikh: '+date+'\n'+from+' → '+to+
   '\nNaam: '+name+'\nPhone: '+phone+
   '\nSeat: '+seats.join(', ')+
-  '\nMot: ₹'+total+' | Advance: ₹'+(total/2);
+  '\nMot: ₹'+t+'\nAdvance: ₹'+a+'\nBaki: ₹'+(t-a);
   document.getElementById('ticket').textContent='\n✅ '+lastMsg;
   document.getElementById('waBtn').style.display='block';
 }

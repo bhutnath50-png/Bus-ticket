@@ -7,6 +7,10 @@ body{margin:0;background:#FFF3E0;font-family:system-ui;text-align:center}
 h2{margin:10px;color:#E65100}
 .route{font-weight:800;font-size:18px;color:#4E342E}
 .box{max-width:420px;margin:10px auto;background:#fff;border-radius:16px;padding:14px}
+.buscard{background:linear-gradient(#FF9800,#E65100);color:#fff}
+.buscard .big{font-size:52px}
+.tag{display:inline-block;background:rgba(255,255,255,.25);
+padding:5px 10px;border-radius:20px;margin:3px;font-weight:700}
 .row{display:flex;justify-content:center;gap:8px;margin:8px 0;align-items:center}
 .aisle{width:34px}
 .seat{width:56px;height:62px;border:3px solid #E65100;
@@ -25,16 +29,28 @@ box-shadow:inset 0 -14px 0 rgba(0,0,0,.18),0 3px 5px rgba(0,0,0,.25)}
 .double{width:112px}
 .sel{background:linear-gradient(#EF5350,#C62828)!important;
 border-color:#7F0000;color:#fff}
+.booked{background:#BDBDBD!important;border-color:#757575;
+color:#424242;cursor:not-allowed}
 input,select{width:90%;padding:13px;margin:6px;font-size:17px;
 border:2px solid #ccc;border-radius:10px;background:#fff}
 button{width:94%;padding:15px;font-size:19px;font-weight:800;border:none;
-border-radius:12px;background:#2E7D32;color:#fff;cursor:pointer}
+border-radius:12px;background:#2E7D32;color:#fff;cursor:pointer;margin:5px 0}
 #total{font-size:22px;font-weight:800;margin:10px}
 #ticket{white-space:pre-line;font-size:18px;font-weight:700;color:#1B5E20}
+.legend{font-weight:700}
 </style></head><body>
 <h2>🚌 Bus Booking</h2>
 <div class="route">Kathmandu → Bardhaman → Ghatal → Panskura</div>
+<div class="box buscard">
+<div class="big">🚌</div>
+<h3 style="margin:4px">Sleeper AC Bus</h3>
+<div>🌙 Raat e chhare</div>
+<span class="tag">❄️ AC</span><span class="tag">🛏️ Sleeper</span>
+<span class="tag">🔌 Charging</span><span class="tag">📍 Live GPS</span>
+</div>
 <div class="box">
+<h3>📅 Kon Din Jabe?</h3>
+<input type="date" id="date">
 <h3>Kotha Theke Uthbe?</h3>
 <select id="from">
 <option>Kathmandu</option><option>Bardhaman</option>
@@ -45,6 +61,9 @@ border-radius:12px;background:#2E7D32;color:#fff;cursor:pointer}
 <option>Panskura</option><option>Ghatal</option>
 <option>Bardhaman</option><option>Kathmandu</option>
 </select>
+</div>
+<div class="box legend">
+🟧 Khali &nbsp; 🟥 Tomar Bechha &nbsp; ⬜ Book Hoye Geche
 </div>
 <div class="box">
 <h3>🛞 Nicher Tola - Seat ₹3,500</h3>
@@ -61,6 +80,9 @@ border-radius:12px;background:#2E7D32;color:#fff;cursor:pointer}
 <input id="phone" type="tel" placeholder="Phone number">
 <button onclick="book()">🎫 Book Koro</button>
 <div id="ticket"></div>
+<button id="waBtn" onclick="sendWA()" style="background:#25D366;display:none">
+💬 WhatsApp e Booking Pathao
+</button>
 </div>
 <div class="box">
 <h3>📍 Bus Kothay Ache?</h3>
@@ -71,12 +93,17 @@ border-radius:12px;background:#2E7D32;color:#fff;cursor:pointer}
 <div id="gpsMsg" style="margin-top:10px;font-weight:700"></div>
 </div>
 <script>
-let selected={};
+document.getElementById('date').value=new Date().toISOString().slice(0,10);
+let selected={},lastMsg='';
+let bookedSeats=['L3','L10','L17','U2 Single'];
 function toggle(el,id,price){
+  if(bookedSeats.includes(id))return;
   if(selected[id]){delete selected[id];el.classList.remove('sel');}
   else{selected[id]=price;el.classList.add('sel');}
   let total=Object.values(selected).reduce((a,b)=>a+b,0);
-  document.getElementById('total').textContent='Mot: ₹'+total.toLocaleString('en-IN');
+  document.getElementById('total').textContent=
+  'Mot: ₹'+total.toLocaleString('en-IN')+
+  ' | Advance: ₹'+(total/2).toLocaleString('en-IN');
 }
 let lower=document.getElementById('lower'),n=1;
 for(let r=0;r<6;r++){
@@ -85,6 +112,7 @@ for(let r=0;r<6;r++){
     if(s===2){let a=document.createElement('div');a.className='aisle';row.appendChild(a);}
     let id='L'+n;
     let d=document.createElement('div');d.className='seat';d.textContent=id;
+    if(bookedSeats.includes(id))d.classList.add('booked');
     d.onclick=function(){toggle(d,id,3500);};
     row.appendChild(d);n++;
   }
@@ -95,6 +123,7 @@ for(let r=1;r<=6;r++){
   let row=document.createElement('div');row.className='row';
   let sid='U'+r+' Single';
   let s=document.createElement('div');s.className='sleeper';s.textContent='U'+r+' 👤';
+  if(bookedSeats.includes(sid))s.classList.add('booked');
   s.onclick=function(){toggle(s,sid,4000);};
   let a=document.createElement('div');a.className='aisle';
   let did='U'+r+' Double';
@@ -105,18 +134,25 @@ for(let r=1;r<=6;r++){
 }
 function book(){
   let seats=Object.keys(selected);
+  let date=document.getElementById('date').value;
   let from=document.getElementById('from').value;
   let to=document.getElementById('to').value;
   let name=document.getElementById('name').value.trim();
   let phone=document.getElementById('phone').value.trim();
+  if(!date){alert('Tarikh bechho');return;}
   if(from===to){alert('Utha ar nama ek jayga hobe na');return;}
   if(!seats.length){alert('Age seat bechho');return;}
   if(!name||phone.length<10){alert('Naam ar thik phone number dao');return;}
   let total=Object.values(selected).reduce((a,b)=>a+b,0);
-  document.getElementById('ticket').textContent=
-    '\n✅ Booking Hoye Geche!\n'+from+' → '+to+
-    '\nNaam: '+name+'\nSeat: '+seats.join(', ')+
-    '\nMot Taka: ₹'+total.toLocaleString('en-IN');
+  lastMsg='🚌 Bus Booking\nTarikh: '+date+'\n'+from+' → '+to+
+  '\nNaam: '+name+'\nPhone: '+phone+
+  '\nSeat: '+seats.join(', ')+
+  '\nMot: ₹'+total+' | Advance: ₹'+(total/2);
+  document.getElementById('ticket').textContent='\n✅ '+lastMsg;
+  document.getElementById('waBtn').style.display='block';
+}
+function sendWA(){
+  window.open('https://wa.me/?text='+encodeURIComponent(lastMsg),'_blank');
 }
 function showGPS(){
   document.getElementById('gpsMsg').textContent=

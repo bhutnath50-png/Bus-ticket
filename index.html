@@ -36,6 +36,9 @@ border-color:#7F0000;color:#fff}
 color:#424242;cursor:not-allowed}
 input,select{width:90%;padding:13px;margin:6px;font-size:17px;
 border:2px solid #ccc;border-radius:10px;background:#fff}
+.phoneRow{display:flex;gap:6px;justify-content:center}
+.phoneRow select{width:38%}
+.phoneRow input{width:52%}
 button{width:94%;padding:15px;font-size:19px;font-weight:800;border:none;
 border-radius:12px;background:#2E7D32;color:#fff;cursor:pointer;margin:5px 0}
 .advBtn{width:22%;padding:12px 0;font-size:16px;background:#fff;
@@ -95,11 +98,20 @@ color:#E65100;border:2px solid #E65100}
 <button class="advBtn" onclick="setAdvance('full',this)">Puro</button>
 <div id="advMsg" style="font-weight:800;margin:8px"></div>
 <input id="name" placeholder="Tomar naam">
+<div class="phoneRow">
+<select id="code">
+<option value="977">🇳🇵 +977</option>
+<option value="91">🇮🇳 +91</option>
+</select>
 <input id="phone" type="tel" placeholder="Phone number">
+</div>
 <button onclick="book()">🎫 Book Koro</button>
 <div id="ticket"></div>
 <button id="waBtn" onclick="sendWA()" style="background:#25D366;display:none">
-💬 WhatsApp e Booking Pathao
+💬 WhatsApp e Ticket Pathao
+</button>
+<button id="dlBtn" onclick="downloadTicket()" style="background:#1565C0;display:none">
+⬇️ Ticket Download Koro
 </button>
 </div>
 <div class="box">
@@ -120,7 +132,6 @@ function updateCountdown(){
   let target=new Date(busChharbe);
   let diff=target-new Date();
   let box=document.getElementById('countdownBox');
-  // 24 ghontar beshi baki thakle countdown dekhabe na
   if(diff>86400000){box.style.display='none';return;}
   box.style.display='block';
   let el=document.getElementById('countdown');
@@ -135,7 +146,7 @@ function updateCountdown(){
 updateCountdown();
 setInterval(updateCountdown,1000);
 document.getElementById('date').value=new Date().toISOString().slice(0,10);
-let selected={},lastMsg='',advanceChoice=null;
+let selected={},lastMsg='',advanceChoice=null,fullPhone='';
 let bookedSeats=['L3','L10','L17','U2 Single'];
 function totalAmount(){
   return Object.values(selected).reduce((a,b)=>a+b,0);
@@ -202,22 +213,36 @@ function book(){
   let from=document.getElementById('from').value;
   let to=document.getElementById('to').value;
   let name=document.getElementById('name').value.trim();
-  let phone=document.getElementById('phone').value.trim();
+  let code=document.getElementById('code').value;
+  let phone=document.getElementById('phone').value.replace(/\D/g,'');
   if(!date){alert('Tarikh bechho');return;}
   if(from===to){alert('Utha ar nama ek jayga hobe na');return;}
   if(!seats.length){alert('Age seat bechho');return;}
   if(!advanceChoice){alert('Advance koto debe bechho');return;}
-  if(!name||phone.length<10){alert('Naam ar thik phone number dao');return;}
+  if(!name||phone.length!==10){alert('Naam ar 10 number er phone dao');return;}
+  fullPhone=code+phone;
   let t=totalAmount(),a=advanceAmount();
-  lastMsg='🚌 Bus Booking\nTarikh: '+date+'\n'+from+' → '+to+
-  '\nNaam: '+name+'\nPhone: '+phone+
+  lastMsg='🎫 BUS TICKET\n'+
+  '----------------\n'+
+  'Tarikh: '+date+'\n'+from+' → '+to+
+  '\nNaam: '+name+'\nPhone: +'+fullPhone+
   '\nSeat: '+seats.join(', ')+
-  '\nMot: ₹'+t+'\nAdvance: ₹'+a+'\nBaki: ₹'+(t-a);
+  '\nMot: ₹'+t+'\nAdvance: ₹'+a+'\nBaki: ₹'+(t-a)+
+  '\n----------------\n'+malikMessage;
   document.getElementById('ticket').textContent='\n✅ '+lastMsg;
   document.getElementById('waBtn').style.display='block';
+  document.getElementById('dlBtn').style.display='block';
 }
 function sendWA(){
-  window.open('https://wa.me/?text='+encodeURIComponent(lastMsg),'_blank');
+  window.open('https://wa.me/'+fullPhone+
+  '?text='+encodeURIComponent(lastMsg),'_blank');
+}
+function downloadTicket(){
+  let blob=new Blob([lastMsg],{type:'text/plain'});
+  let a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='bus-ticket.txt';
+  a.click();
 }
 function showGPS(){
   document.getElementById('gpsMsg').textContent=

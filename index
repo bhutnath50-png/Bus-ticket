@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bus Booking 🚌</title>
+<style>
+body{margin:0;background:#FFF3E0;font-family:system-ui;text-align:center}
+h2{margin:10px;color:#E65100}
+.route{font-weight:800;font-size:18px;color:#4E342E}
+.box{max-width:420px;margin:10px auto;background:#fff;border-radius:16px;padding:14px}
+.row{display:flex;justify-content:center;gap:8px;margin:8px 0;align-items:center}
+.aisle{width:34px}
+.seat{width:58px;padding:12px 0;border:2px solid #FB8C00;border-radius:10px;
+background:#fff;font-weight:700;cursor:pointer}
+.sleeper{width:78px;padding:16px 0;border:2px solid #6A1B9A;border-radius:10px;
+background:#F3E5F5;font-weight:700;cursor:pointer}
+.double{width:110px}
+.sel{background:#E53935!important;color:#fff}
+input,select{width:90%;padding:13px;margin:6px;font-size:17px;
+border:2px solid #ccc;border-radius:10px;background:#fff}
+button{width:94%;padding:15px;font-size:19px;font-weight:800;border:none;
+border-radius:12px;background:#2E7D32;color:#fff;cursor:pointer}
+#total{font-size:22px;font-weight:800;margin:10px}
+#ticket{white-space:pre-line;font-size:18px;font-weight:700;color:#1B5E20}
+</style></head><body>
+<h2>🚌 Bus Booking</h2>
+<div class="route">Kathmandu → Bardhaman → Ghatal → Panskura</div>
+<div class="box">
+<h3>Kotha Theke Uthbe?</h3>
+<select id="from">
+<option>Kathmandu</option><option>Bardhaman</option>
+<option>Ghatal</option><option>Panskura</option>
+</select>
+<h3>Kothay Nambe?</h3>
+<select id="to">
+<option>Panskura</option><option>Ghatal</option>
+<option>Bardhaman</option><option>Kathmandu</option>
+</select>
+</div>
+<div class="box">
+<h3>Nicher Tola - Seat ₹3,500</h3>
+<div id="lower"></div>
+</div>
+<div class="box">
+<h3>Uporer Tola - Sleeper</h3>
+<p>Single ₹4,000 | Double ₹8,000</p>
+<div id="upper"></div>
+</div>
+<div class="box">
+<div id="total">Mot: ₹0</div>
+<input id="name" placeholder="Tomar naam">
+<input id="phone" type="tel" placeholder="Phone number">
+<button onclick="book()">🎫 Book Koro</button>
+<div id="ticket"></div>
+</div>
+<script>
+let selected={};
+function toggle(el,id,price){
+  if(selected[id]){delete selected[id];el.classList.remove('sel');}
+  else{selected[id]=price;el.classList.add('sel');}
+  let total=Object.values(selected).reduce((a,b)=>a+b,0);
+  document.getElementById('total').textContent='Mot: ₹'+total.toLocaleString('en-IN');
+}
+let lower=document.getElementById('lower'),n=1;
+for(let r=0;r<6;r++){
+  let row=document.createElement('div');row.className='row';
+  for(let s=0;s<4;s++){
+    if(s===2){let a=document.createElement('div');a.className='aisle';row.appendChild(a);}
+    let id='L'+n;
+    let d=document.createElement('div');d.className='seat';d.textContent=id;
+    d.onclick=function(){toggle(d,id,3500);};
+    row.appendChild(d);n++;
+  }
+  lower.appendChild(row);
+}
+let upper=document.getElementById('upper');
+for(let r=1;r<=6;r++){
+  let row=document.createElement('div');row.className='row';
+  let sid='U'+r+' Single';
+  let s=document.createElement('div');s.className='sleeper';s.textContent='U'+r+' 👤';
+  s.onclick=function(){toggle(s,sid,4000);};
+  let a=document.createElement('div');a.className='aisle';
+  let did='U'+r+' Double';
+  let d=document.createElement('div');d.className='sleeper double';d.textContent='U'+r+' 👥 Double';
+  d.onclick=function(){toggle(d,did,8000);};
+  row.appendChild(s);row.appendChild(a);row.appendChild(d);
+  upper.appendChild(row);
+}
+function book(){
+  let seats=Object.keys(selected);
+  let from=document.getElementById('from').value;
+  let to=document.getElementById('to').value;
+  let name=document.getElementById('name').value.trim();
+  let phone=document.getElementById('phone').value.trim();
+  if(from===to){alert('Utha ar nama ek jayga hobe na');return;}
+  if(!seats.length){alert('Age seat bechho');return;}
+  if(!name||phone.length<10){alert('Naam ar thik phone number dao');return;}
+  let total=Object.values(selected).reduce((a,b)=>a+b,0);
+  document.getElementById('ticket').textContent=
+    '\n✅ Booking Hoye Geche!\n'+from+' → '+to+
+    '\nNaam: '+name+'\nSeat: '+seats.join(', ')+
+    '\nMot Taka: ₹'+total.toLocaleString('en-IN');
+}
+</script></body></html>

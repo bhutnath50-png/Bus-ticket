@@ -14,8 +14,6 @@ label{font-size:13px;color:#678;font-weight:700}
 select,input{width:100%;padding:14px;margin:5px 0 12px;border:1px solid #DCE8DF;border-radius:12px;font-size:17px;background:#fff}
 .btn{width:100%;padding:16px;border:0;border-radius:14px;background:#00A86B;color:#fff;font-size:18px;font-weight:800}
 .btn2{background:#fff;color:#007A4D;border:2px solid #00A86B}
-.icons{display:flex;justify-content:space-around;text-align:center;font-size:13px;font-weight:700}
-.icons div{font-size:26px}
 .route{display:flex;justify-content:space-between;padding:13px 0;border-bottom:1px solid #eee}
 .price{color:#007A4D;font-weight:900}
 .bus{display:flex;gap:12px}.busImg{font-size:54px;background:#E8F7EF;border-radius:14px;padding:12px}
@@ -38,7 +36,6 @@ select,input{width:100%;padding:14px;margin:5px 0 12px;border:1px solid #DCE8DF;
 </style></head><body>
 <div class="phone">
 
-<!-- 01 HOME -->
 <section id="p1" class="page on">
 <div class="head"><h1>Namaste 🙏</h1><p>Kothay jabe?</p></div>
 <div class="card">
@@ -49,10 +46,6 @@ select,input{width:100%;padding:14px;margin:5px 0 12px;border:1px solid #DCE8DF;
 <label>📅 Tarikh</label><input type="date" id="date">
 <button class="btn" onclick="go(2)">🔍 Bus Khujo</button>
 </div>
-<div class="card icons">
-<div onclick="go(5)">📍<br>Live</div><div onclick="go(4)">🎫<br>Ticket</div>
-<div>％<br>Offer</div><div>☰<br>More</div>
-</div>
 <div class="card"><h3>Popular Routes</h3>
 <div class="route"><span>Kathmandu → Panskura</span><span class="price">₹3,500</span></div>
 <div class="route"><span>Kathmandu → Ghatal</span><span class="price">₹3,500</span></div>
@@ -60,7 +53,6 @@ select,input{width:100%;padding:14px;margin:5px 0 12px;border:1px solid #DCE8DF;
 </div>
 </section>
 
-<!-- 02 BUS LIST -->
 <section id="p2" class="page">
 <div class="head"><h1 id="routeTxt">Kathmandu → Panskura</h1><p>Sleeper AC Bus</p></div>
 <div class="card"><div class="bus"><div class="busImg">🚌</div>
@@ -72,7 +64,6 @@ select,input{width:100%;padding:14px;margin:5px 0 12px;border:1px solid #DCE8DF;
 <button class="btn btn2" style="width:92%;margin:14px" onclick="go(1)">← Piche</button>
 </section>
 
-<!-- 03 SEAT -->
 <section id="p3" class="page">
 <div class="head"><h1>Select Your Seat</h1><p>⬜ Khali &nbsp; 🟩 Tomar &nbsp; ⬛ Book</p></div>
 <div class="card"><h3>🛞 Nicher Tola, Seat ₹3,500</h3><div id="lower"></div></div>
@@ -89,7 +80,6 @@ select,input{width:100%;padding:14px;margin:5px 0 12px;border:1px solid #DCE8DF;
 <button class="btn" onclick="book()">Continue to Pay →</button></div>
 </section>
 
-<!-- 04 TICKET -->
 <section id="p4" class="page">
 <div class="head"><h1>My Ticket ✅</h1><p>Booking Confirmed</p></div>
 <div class="card"><div class="qr">▦</div><div id="ticket">Age seat book koro</div></div>
@@ -98,7 +88,6 @@ select,input{width:100%;padding:14px;margin:5px 0 12px;border:1px solid #DCE8DF;
 <button class="btn btn2" onclick="downloadTicket()">⬇️ Download Ticket</button></div>
 </section>
 
-<!-- 05 LIVE -->
 <section id="p5" class="page">
 <div class="head"><h1>Live Location</h1><p>● On Time</p></div>
 <div class="map">

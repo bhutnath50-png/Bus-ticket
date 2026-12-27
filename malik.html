@@ -33,16 +33,12 @@ input,select{width:100%;padding:14px;margin:5px 0 12px;border:1px solid #DCE8DF;
 <option>Kathmandu</option><option>Bardhaman</option><option>Ghatal</option><option>Panskura</option></select>
 <label>Kothay</label><select id="oTo">
 <option>Panskura</option><option>Ghatal</option><option>Bardhaman</option><option>Kathmandu</option></select>
-<label>Prothom Date</label><input type="date" id="oDate">
+<label>Date</label><input type="date" id="oDate">
 <label>Time</label><input type="time" id="oTime" value="20:00">
-<label>Kotodin cholbe?</label><select id="oRepeat">
-<option value="1">Sudhu 1 din</option><option value="30">Roj, 1 mas</option>
-<option value="60">Roj, 2 mas</option><option value="90">Roj, 3 mas</option>
-<option value="120">Roj, 4 mas</option></select>
 <label>Nicher Seat Rate ₹</label><input type="number" id="oLower" value="3500">
 <label>Uporer Single Rate ₹</label><input type="number" id="oSingle" value="4000">
 <label>Uporer Double Rate ₹</label><input type="number" id="oDouble" value="8000">
-<button class="btn" id="addBtn" onclick="addTrips()">✅ Bus Add Koro</button></div>
+<button class="btn" id="addBtn" onclick="addTrip()">✅ Bus Add Koro</button></div>
 <div class="card"><h3>🚌 Amar Bus Gulo</h3><div id="ownerTrips">Loading...</div></div>
 </section>
 
@@ -55,7 +51,7 @@ input,select{width:100%;padding:14px;margin:5px 0 12px;border:1px solid #DCE8DF;
 
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {getFirestore,collection,doc,updateDoc,deleteDoc,writeBatch,onSnapshot,query,orderBy}
+import {getFirestore,collection,doc,addDoc,updateDoc,deleteDoc,onSnapshot,query,orderBy}
 from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const firebaseConfig={apiKey:"AIzaSyA9f3TGwimkV5N7wenbDL_PX94vo2Ovb_U",
 authDomain:"bus-ticket-63bd0.firebaseapp.com",
@@ -78,7 +74,7 @@ function stats(id){let b=bookings.filter(x=>x.tripId===id);
           advance:b.reduce((a,x)=>a+(x.advance||0),0),list:b}}
 function draw(){let today=new Date().toISOString().slice(0,10);
   let list=trips.filter(t=>t.date>=today);
-  $('ownerTrips').innerHTML=list.length?list.slice(0,120).map(t=>{let s=stats(t.id);
+  $('ownerTrips').innerHTML=list.length?list.map(t=>{let s=stats(t.id);
     return `<div class="trip"><b>${t.from} → ${t.to}</b><br>📅 ${t.date} 🕗 ${t.time}<br>
     Rate: Niche ₹${t.lower} | Single ₹${t.single} | Double ₹${t.double}<br>
     👥 <b>${s.people} jon</b> jacche | Advance: <b>₹${s.advance}</b><br>
@@ -86,16 +82,15 @@ function draw(){let today=new Date().toISOString().slice(0,10);
     <button class="btn btn2 small" onclick="changeRate('${t.id}')">💰 Rate Change</button>
     <button class="btn btnRed small" onclick="deleteTrip('${t.id}')">🗑️ Muche Dao</button></div>`}).join('')
    :'Kono bus nei, upore add koro'}
-window.addTrips=async()=>{
+window.addTrip=async()=>{
   if($('oFrom').value===$('oTo').value)return alert('Utha ar nama ek hobe na');
-  let days=+$('oRepeat').value,start=new Date($('oDate').value+'T00:00:00');
+  if(!$('oDate').value)return alert('Date dao');
   $('addBtn').disabled=true;$('addBtn').textContent='⏳ Add hocche...';
-  try{let batch=writeBatch(db);
-    for(let j=0;j<days;j++){let d=new Date(start);d.setDate(d.getDate()+j);
-      batch.set(doc(collection(db,'trips')),{from:$('oFrom').value,to:$('oTo').value,
-        date:d.toISOString().slice(0,10),time:$('oTime').value,
-        lower:+$('oLower').value,single:+$('oSingle').value,double:+$('oDouble').value})}
-    await batch.commit();alert(days+' ta bus add hoye geche ✅');
+  try{
+    await addDoc(collection(db,'trips'),{from:$('oFrom').value,to:$('oTo').value,
+      date:$('oDate').value,time:$('oTime').value,
+      lower:+$('oLower').value,single:+$('oSingle').value,double:+$('oDouble').value});
+    alert('Bus add hoye geche ✅');
   }catch(e){alert('Holo na: '+e.message)}
   $('addBtn').disabled=false;$('addBtn').textContent='✅ Bus Add Koro'};
 window.changeRate=async(id)=>{let t=trips.find(x=>x.id===id);

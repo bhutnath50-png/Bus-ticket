@@ -21,13 +21,21 @@ input,select{width:100%;padding:14px;margin:5px 0 12px;border:1px solid #DCE8DF;
 </style></head><body>
 <div class="phone">
 <section id="p1" class="page on">
-<div class="head"><h1>🔐 Bus Malik</h1><p>PIN dao</p></div>
-<div class="card"><input id="pin" type="password" inputmode="numeric" placeholder="PIN">
+<div class="head"><h1>🔐 Bus Malik</h1><p>Nijer travels er account e dhuko</p></div>
+<div class="card"><h3>Dhuko</h3>
+<label>Mobile number</label><input id="lPhone" type="tel" placeholder="98XXXXXXXX">
+<label>PIN</label><input id="lPin" type="password" inputmode="numeric" placeholder="PIN">
 <button class="btn" onclick="login()">Dhuko →</button></div>
+<div class="card"><h3>Notun Travels? Account Kholo</h3>
+<label>Travels er naam</label><input id="rTravels" placeholder="Jemon: Sharma Travels">
+<label>Mobile / WhatsApp number</label><input id="rPhone" type="tel" placeholder="98XXXXXXXX">
+<label>Desh code soho WhatsApp</label><input id="rWa" type="tel" placeholder="97798XXXXXXXX ba 9198XXXXXXXX">
+<label>Nijer PIN banao</label><input id="rPin" type="password" inputmode="numeric" placeholder="4 songkhar PIN">
+<button class="btn btn2" onclick="register()">✅ Account Kholo</button></div>
 </section>
 
 <section id="p2" class="page">
-<div class="head"><h1>🔐 Bus Malik</h1><p>Bus add, rate change, passenger list</p></div>
+<div class="head"><h1 id="ownerTitle">🔐 Bus Malik</h1><p>Bus add, rate change, passenger list</p></div>
 <div class="card"><h3>➕ Notun Bus Add Koro</h3>
 <label>Kotha theke</label><select id="oFrom">
 <option>Kathmandu</option><option>Bardhaman</option><option>Ghatal</option><option>Panskura</option></select>
@@ -40,6 +48,7 @@ input,select{width:100%;padding:14px;margin:5px 0 12px;border:1px solid #DCE8DF;
 <label>Uporer Double Rate ₹</label><input type="number" id="oDouble" value="8000">
 <button class="btn" id="addBtn" onclick="addTrip()">✅ Bus Add Koro</button></div>
 <div class="card"><h3>🚌 Amar Bus Gulo</h3><div id="ownerTrips">Loading...</div></div>
+<div class="card"><button class="btn btn2" onclick="logout()">Beriye Jao</button></div>
 </section>
 
 <section id="p3" class="page">
@@ -51,20 +60,37 @@ input,select{width:100%;padding:14px;margin:5px 0 12px;border:1px solid #DCE8DF;
 
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {getFirestore,collection,doc,addDoc,updateDoc,deleteDoc,onSnapshot,query,orderBy}
+import {getFirestore,collection,doc,addDoc,updateDoc,deleteDoc,onSnapshot,query,orderBy,where,getDocs}
 from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const firebaseConfig={apiKey:"AIzaSyA9f3TGwimkV5N7wenbDL_PX94vo2Ovb_U",
 authDomain:"bus-ticket-63bd0.firebaseapp.com",
 databaseURL:"https://bus-ticket-63bd0-default-rtdb.asia-southeast1.firebasedatabase.app",
 projectId:"bus-ticket-63bd0",storageBucket:"bus-ticket-63bd0.firebasestorage.app",
 messagingSenderId:"761983055213",appId:"1:761983055213:web:162d663d44d8d7255a9664"};
-const OWNER_PIN="1234";
 const db=getFirestore(initializeApp(firebaseConfig));
-let $=id=>document.getElementById(id),trips=[],bookings=[];
+let $=id=>document.getElementById(id),trips=[],bookings=[],owner=null;
 $('oDate').value=new Date().toISOString().slice(0,10);
 window.go=n=>{document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
 $('p'+n).classList.add('on');window.scrollTo(0,0)};
-window.login=()=>{if($('pin').value!==OWNER_PIN)return alert('Bhul PIN');go(2);draw()};
+window.register=async()=>{
+  if(!$('rTravels').value||$('rPhone').value.length<10||$('rWa').value.length<11||$('rPin').value.length<4)
+    return alert('Sob gulo thik kore bharo');
+  let q=query(collection(db,'owners'),where('phone','==',$('rPhone').value));
+  let snap=await getDocs(q);
+  if(!snap.empty)return alert('Ei number e agei account ache, upore dhuko');
+  let ref=await addDoc(collection(db,'owners'),{travels:$('rTravels').value,
+    phone:$('rPhone').value,wa:$('rWa').value,pin:$('rPin').value});
+  owner={id:ref.id,travels:$('rTravels').value,phone:$('rPhone').value,wa:$('rWa').value};
+  start()};
+window.login=async()=>{
+  let q=query(collection(db,'owners'),where('phone','==',$('lPhone').value),
+    where('pin','==',$('lPin').value));
+  let snap=await getDocs(q);
+  if(snap.empty)return alert('Mobile ba PIN bhul');
+  snap.forEach(d=>owner={id:d.id,...d.data()});
+  start()};
+function start(){$('ownerTitle').textContent='🏢 '+owner.travels;go(2);draw()}
+window.logout=()=>{owner=null;go(1)};
 onSnapshot(query(collection(db,'trips'),orderBy('date')),snap=>{
   trips=[];snap.forEach(d=>trips.push({id:d.id,...d.data()}));draw()});
 onSnapshot(collection(db,'bookings'),snap=>{
@@ -72,8 +98,9 @@ onSnapshot(collection(db,'bookings'),snap=>{
 function stats(id){let b=bookings.filter(x=>x.tripId===id);
   return {people:b.reduce((a,x)=>a+x.seats.length,0),
           advance:b.reduce((a,x)=>a+(x.advance||0),0),list:b}}
-function draw(){let today=new Date().toISOString().slice(0,10);
-  let list=trips.filter(t=>t.date>=today);
+function draw(){if(!owner)return;
+  let today=new Date().toISOString().slice(0,10);
+  let list=trips.filter(t=>t.ownerId===owner.id&&t.date>=today);
   $('ownerTrips').innerHTML=list.length?list.map(t=>{let s=stats(t.id);
     return `<div class="trip"><b>${t.from} → ${t.to}</b><br>📅 ${t.date} 🕗 ${t.time}<br>
     Rate: Niche ₹${t.lower} | Single ₹${t.single} | Double ₹${t.double}<br>
@@ -87,7 +114,8 @@ window.addTrip=async()=>{
   if(!$('oDate').value)return alert('Date dao');
   $('addBtn').disabled=true;$('addBtn').textContent='⏳ Add hocche...';
   try{
-    await addDoc(collection(db,'trips'),{from:$('oFrom').value,to:$('oTo').value,
+    await addDoc(collection(db,'trips'),{ownerId:owner.id,travels:owner.travels,
+      phone:owner.wa,from:$('oFrom').value,to:$('oTo').value,
       date:$('oDate').value,time:$('oTime').value,
       lower:+$('oLower').value,single:+$('oSingle').value,double:+$('oDouble').value});
     alert('Bus add hoye geche ✅');

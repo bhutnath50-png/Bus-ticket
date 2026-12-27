@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>🚌 Bus Malik</title>
+<style>
+*{box-sizing:border-box;font-family:system-ui}
+body{margin:0;background:#EEF6F0;color:#123}
+.wrap{max-width:430px;margin:auto;padding:14px}
+.head{background:linear-gradient(135deg,#007A4D,#00A86B);color:#fff;padding:22px;border-radius:22px}
+.head h1{margin:0}.card{background:#fff;margin:14px 0;padding:16px;border-radius:18px;box-shadow:0 4px 18px #0002}
+input,select{width:100%;padding:14px;margin:6px 0;border:1px solid #DCE8DF;border-radius:12px;font-size:16px}
+.btn{width:100%;padding:15px;border:0;border-radius:14px;background:#00A86B;color:#fff;font-size:17px;font-weight:800;margin:5px 0}
+.btn2{background:#2c3e50}.red{background:#c0392b}.wa{background:#25D366}
+.book{border:1px solid #DCE8DF;border-radius:14px;padding:12px;margin:10px 0;line-height:1.6}
+.mini{width:48%;padding:11px;border:0;border-radius:10px;color:#fff;font-weight:800}
+#myLink{word-break:break-all;background:#E8F7EF;padding:12px;border-radius:12px;font-weight:700}
+</style></head><body><div class="wrap">
+<div class="head"><h1>🚌 Bus Malik</h1><p>Nijer bus, nijer booking</p></div>
+
+<div class="card" id="loginCard">
+<input id="busName" placeholder="Bus / Company naam, notun hole">
+<input id="email" type="email" placeholder="Email">
+<input id="pass" type="password" placeholder="Password">
+<button class="btn" onclick="auth(0)">Login</button>
+<button class="btn btn2" onclick="auth(1)">Notun Malik Account Kholo</button>
+<p id="msg"></p>
+</div>
+
+<div id="app" style="display:none">
+<div class="card">
+<h3>🔗 Tomar Customer Link</h3>
+<div id="myLink">Load hocche...</div>
+<button class="btn wa" onclick="shareLink()">💬 WhatsApp e Link Pathao</button>
+<button class="btn btn2" onclick="localStorage.removeItem('busMalik');location.reload()">Baire Jao</button>
+</div>
+
+<div class="card"><h3>🚌 Amar Bus</h3>
+<input id="routeFrom" placeholder="Kotha theke, jemon Kathmandu">
+<input id="routeTo" placeholder="Kothay, jemon Panskura">
+<input id="seatPrice" type="number" placeholder="Seat dam ₹">
+<input id="sleeperPrice" type="number" placeholder="Single sleeper dam ₹">
+<input id="doublePrice" type="number" placeholder="Double sleeper dam ₹">
+<button class="btn" onclick="saveBus()">Bus Save Koro</button>
+</div>
+
+<div class="card"><h3>🎫 Booking Gulo</h3>
+<input type="date" id="filterDate" onchange="loadBookings()">
+<div id="summary" style="font-weight:900"></div>
+<div id="bookingList">Load hocche...</div>
+</div>
+</div></div>
+
+<script>
+let fb='https://bandhaki-khata-8a6bf-default-rtdb.asia-southeast1.firebasedatabase.app';
+let key='AIzaSyCYEUKWU4jTr6BrG7r0jW6hU3wpFdyNxIs';
+let user=JSON.parse(localStorage.getItem('busMalik')||'null');
+let $=id=>document.getElementById(id);
+let codeOf=uid=>{let h=0;for(let i=0;i<uid.length;i++)h=(h*31+uid.charCodeAt(i))>>>0;
+ return 'BUS-'+h.toString(36).toUpperCase().padStart(6,'0').slice(-6)};
+let esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function auth(nw){
+ $('msg').textContent='⏳...';
+ fetch('https://identitytoolkit.googleapis.com/v1/accounts:'+(nw?'signUp':'signInWithPassword')+'?key='+key,{
+  method:'POST',body:JSON.stringify({email:$('email').value.trim(),password:$('pass').value,returnSecureToken:true})})
+ .then(r=>r.json()).then(d=>{
+  if(d.error)throw d.error.message;
+  user={uid:d.localId,email:d.email,token:d.idToken,name:$('busName').value.trim()};
+  localStorage.setItem('busMalik',JSON.stringify(user));
+  saveProfile();show();
+ }).catch(e=>$('msg').textContent='❌ '+e);
+}
+function saveProfile(){
+ fetch(fb+'/busOwners/'+user.uid+'/profile.json?auth='+user.token,{method:'PUT',
+  body:JSON.stringify({name:user.name||'',email:user.email,code:codeOf(user.uid)})});
+ fetch(fb+'/busCodes/'+codeOf(user.uid)+'.json?auth='+user.token,{method:'PUT',
+  body:JSON.stringify(user.uid)});
+}
+function myLink(){
+ return location.origin+location.pathname.replace(/[^/]*$/,'bus.html')+'?bus='+codeOf(user.uid);
+}
+function shareLink(){
+ open('https://wa.me/?text='+encodeURIComponent('🚌 Bus ticket book koro:\n'+myLink()));
+}
+function show(){
+ $('loginCard').style.display='none';$('app').style.display='block';
+ $('myLink').textContent=myLink();
+ $('filterDate').value=new Date().toISOString().slice(0,10);
+ loadBus();loadBookings();
+}
+function loadBus(){
+ fetch(fb+'/busOwners/'+user.uid+'/bus.json?auth='+user.token)
+ .then(r=>r.json()).then(b=>{if(!b)return;
+  $('routeFrom').value=b.from||'';$('routeTo').value=b.to||'';
+  $('seatPrice').value=b.seatPrice||3500;
+  $('sleeperPrice').value=b.sleeperPrice||4000;
+  $('doublePrice').value=b.doublePrice||8000;
+ });
+}
+function saveBus(){
+ let b={name:user.name||'',from:$('routeFrom').value,to:$('routeTo').value,
+  seatPrice:+$('seatPrice').value||3500,
+  sleeperPrice:+$('sleeperPrice').value||4000,
+  doublePrice:+$('doublePrice').value||8000};
+ fetch(fb+'/busOwners/'+user.uid+'/bus.json?auth='+user.token,
+  {method:'PUT',body:JSON.stringify(b)})
+ .then(()=>alert('✅ Bus save hoyeche'));
+}
+function loadBookings(){
+ fetch(fb+'/busBookings/'+user.uid+'.json?auth='+user.token)
+ .then(r=>r.json()).then(all=>{
+  let rows=Object.entries(all||{}).map(([id,b])=>({id,...b}))
+   .filter(b=>b.date===$('filterDate').value);
+  let adv=rows.reduce((a,b)=>a+(+b.advance||0),0);
+  let mot=rows.reduce((a,b)=>a+(+b.total||0),0);
+  $('summary').textContent='Seat booking: '+rows.length+
+   ' | Mot ₹'+mot+' | Advance ₹'+adv+' | Baki ₹'+(mot-adv);
+  $('bookingList').innerHTML=rows.length?rows.map(b=>`
+   <div class="book">
+   <b>🎫 ${esc((b.seats||[]).join(', '))}</b><br>
+   👤 ${esc(b.name)}<br>📱 +${esc(b.phone)}<br>
+   ${esc(b.from)} → ${esc(b.to)}<br>
+   Mot ₹${b.total} | Advance ₹${b.advance} | Baki ₹${b.total-b.advance}<br>
+   Status: <b>${esc(b.status||'pending')}</b><br><br>
+   <button class="mini" style="background:#00A86B" onclick="setStatus('${b.id}','confirmed')">✅ Confirm</button>
+   <button class="mini red" onclick="setStatus('${b.id}','cancelled')">❌ Cancel</button><br><br>
+   <button class="mini wa" onclick="open('https://wa.me/${b.phone}')">💬 WhatsApp</button>
+   <button class="mini" style="background:#1565C0" onclick="location.href='tel:+${b.phone}'">📞 Call</button>
+   </div>`).join(''):'Ei tarikhe kono booking nai';
+ }).catch(()=>$('bookingList').textContent='❌ Load holo na');
+}
+function setStatus(id,status){
+ fetch(fb+'/busBookings/'+user.uid+'/'+id+'/status.json?auth='+user.token,
+  {method:'PUT',body:JSON.stringify(status)}).then(loadBookings);
+}
+if(user)show();
+</script></body></html>

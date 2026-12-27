@@ -12,6 +12,9 @@ body{margin:0;background:#EEF6F0;color:#123}
 .card{background:#fff;margin:14px;padding:16px;border-radius:18px;box-shadow:0 4px 18px #0002}
 label{font-size:13px;color:#678;font-weight:700}
 select,input{width:100%;padding:14px;margin:5px 0 12px;border:1px solid #DCE8DF;border-radius:12px;font-size:17px;background:#fff}
+.phoneRow{display:flex;gap:8px}
+.phoneRow select{width:38%}
+.phoneRow input{width:62%}
 .btn{width:100%;padding:16px;border:0;border-radius:14px;background:#00A86B;color:#fff;font-size:18px;font-weight:800}
 .btn2{background:#fff;color:#007A4D;border:2px solid #00A86B}
 .route{display:flex;justify-content:space-between;padding:13px 0;border-bottom:1px solid #eee}
@@ -76,7 +79,13 @@ select,input{width:100%;padding:14px;margin:5px 0 12px;border:1px solid #DCE8DF;
 <button class="adv" onclick="setAdv('full',this)">Puro</button>
 <p id="advMsg" style="font-weight:800"></p>
 <input id="name" placeholder="Tomar naam">
-<input id="phone" type="tel" placeholder="Phone, age 977 ba 91 bosao">
+<div class="phoneRow">
+<select id="code">
+<option value="977">🇳🇵 +977</option>
+<option value="91">🇮🇳 +91</option>
+</select>
+<input id="phone" type="tel" placeholder="10 number er phone">
+</div>
 <button class="btn" onclick="book()">Continue to Pay →</button></div>
 </section>
 
@@ -149,12 +158,13 @@ for(let r=1;r<=6;r++){let row=document.createElement('div');row.className='seatR
  d.onclick=()=>toggle(d,did,8000);
  row.append(s,a,d);upper.appendChild(row)}
 function book(){let seats=Object.keys(selected);
+ let ph=phone.value.replace(/\D/g,'');
  if(from.value===to.value)return alert('Utha ar nama ek hobe na');
  if(!seats.length)return alert('Age seat bechho');
  if(!advanceChoice)return alert('Advance bechho');
- if(!name.value.trim()||phone.value.replace(/\D/g,'').length<12)
-  return alert('Naam ar 977/91 shoho phone dao');
- fullPhone=phone.value.replace(/\D/g,'');
+ if(!name.value.trim())return alert('Naam dao');
+ if(ph.length!==10)return alert('10 number er phone dao');
+ fullPhone=code.value+ph;
  let t=totalAmount(),a=advanceAmount();
  lastMsg='🎫 BUS TICKET\nTarikh: '+date.value+'\n'+from.value+' → '+to.value+
  '\nNaam: '+name.value+'\nPhone: +'+fullPhone+'\nSeat: '+seats.join(', ')+

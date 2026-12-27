@@ -1,191 +1,149 @@
 <!DOCTYPE html>
 <html><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>BusTicket 🚌</title>
+<title>Bus Ticket 🚌</title>
 <style>
 *{box-sizing:border-box;font-family:system-ui}
 body{margin:0;background:#EEF6F0;color:#123}
-.phone{max-width:430px;margin:auto;background:#fff;min-height:100vh;padding-bottom:76px}
+.phone{max-width:430px;margin:auto;background:#fff;min-height:100vh;padding-bottom:30px}
 .page{display:none}.page.on{display:block}
-.head{background:linear-gradient(135deg,#007A4D,#00A86B);color:#fff;padding:22px 18px;border-radius:0 0 26px 26px}
+.head{background:linear-gradient(135deg,#123,#007A4D);color:#fff;padding:22px 18px;border-radius:0 0 26px 26px}
 .head h1{margin:0;font-size:24px}.head p{margin:5px 0 0;opacity:.9}
 .card{background:#fff;margin:14px;padding:16px;border-radius:18px;box-shadow:0 4px 18px #0002}
+label{font-size:13px;color:#678;font-weight:700}
 input,select{width:100%;padding:14px;margin:5px 0 12px;border:1px solid #DCE8DF;border-radius:12px;font-size:16px;background:#fff}
-.phoneRow{display:flex;gap:8px}.phoneRow select{width:38%}.phoneRow input{width:62%}
 .btn{width:100%;padding:15px;border:0;border-radius:14px;background:#00A86B;color:#fff;font-size:17px;font-weight:800;cursor:pointer;margin:4px 0}
 .btn2{background:#fff;color:#007A4D;border:2px solid #00A86B}
-.price{color:#007A4D;font-weight:900}
-.trip{border:1px solid #DCE8DF;border-radius:14px;padding:13px;margin:10px 0}
-.tag{background:#E8F7EF;color:#007A4D;padding:3px 8px;border-radius:20px;font-size:12px;font-weight:800}
-.seatRow{display:flex;justify-content:center;gap:8px;margin:8px}
-.seat{width:58px;height:58px;border:2px solid #B9D8C4;border-radius:14px;background:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;cursor:pointer;text-align:center}
-.sleeper{width:78px;background:#F3E8FF;border-color:#C9A6E8}.double{width:116px}
-.sel{background:#00A86B!important;color:#fff}.booked{background:#D9D9D9!important;color:#777}
-.aisle{width:34px}
-.advRow,.payRow{display:flex;gap:8px}
-.adv,.pay{flex:1;padding:12px 0;border:2px solid #00A86B;background:#fff;color:#007A4D;border-radius:12px;font-weight:800;cursor:pointer}
-.adv.on,.pay.on{background:#00A86B;color:#fff}
-.nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;background:#fff;display:flex;justify-content:space-around;padding:10px;box-shadow:0 -3px 14px #0002;font-size:12px;font-weight:700}
-.nav div{text-align:center;cursor:pointer}.nav b{font-size:22px;display:block}
-#ticketBox{white-space:pre-line;font-weight:600;line-height:1.6}
-.qr{text-align:center}.qr img{width:190px;height:190px}
-.map{height:330px;margin:14px;border-radius:20px;background:linear-gradient(160deg,#DFF3DF,#FFF3CD);position:relative}
-.pin{position:absolute;font-size:42px}
+.trip{border:1px solid #DCE8DF;border-radius:16px;padding:15px;margin:12px 0}
+.travels{font-size:13px;font-weight:800;color:#007A4D;text-transform:uppercase}
+.route{font-size:19px;font-weight:800;margin:3px 0}
+.legend{display:flex;gap:14px;justify-content:center;font-size:13px;margin:12px}
+.dot{width:16px;height:16px;border-radius:5px;display:inline-block;vertical-align:-3px;margin-right:4px}
+.bus{border:3px solid #123;border-radius:34px 34px 20px 20px;padding:18px 12px;margin:14px;background:#F8FCF9}
+.driver{text-align:right;font-size:26px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:1fr 1fr 44px 1fr 1fr;gap:9px;align-items:center}
+.seat{height:52px;border-radius:12px;border:2px solid #00A86B;background:#fff;font-weight:800;cursor:pointer;font-size:14px}
+.seat.sel{background:#00A86B;color:#fff}
+.seat.sold{background:#D9DEDB;color:#899;border-color:#D9DEDB;cursor:not-allowed}
+.seat.sleeper{height:92px}
+.wide{grid-column:1/3}.wide2{grid-column:4/6}
+.aisle{text-align:center;color:#9AB;font-size:11px}
+.total{font-size:20px;font-weight:800;text-align:center;margin:12px}
 </style></head><body>
 <div class="phone">
 <section id="p1" class="page on">
-<div class="head"><h1>Namaste 🙏</h1><p>Kothay jabe?</p></div>
-<div class="card"><h3>🚌 Bus er List</h3><div id="tripList">Loading...</div></div>
+<div class="head"><h1>🚌 Bus Ticket</h1><p>Kothay jabe, search koro</p></div>
+<div class="card">
+<label>Kotha theke</label><select id="sFrom">
+<option>Kathmandu</option><option>Bardhaman</option><option>Ghatal</option><option>Panskura</option></select>
+<label>Kothay</label><select id="sTo">
+<option>Panskura</option><option>Ghatal</option><option>Bardhaman</option><option>Kathmandu</option></select>
+<label>Date</label><input type="date" id="sDate">
+<button class="btn" onclick="search()">🔍 Bus Khujo</button>
+</div>
+<div class="card"><h3 id="resultTitle">Bus</h3><div id="trips">Upor e search koro 👆</div></div>
 </section>
 
-<section id="p3" class="page">
-<div class="head"><h1>Select Your Seat</h1><p id="seatHead"></p></div>
-<div class="card"><h3 id="lowerHead"></h3><div id="lower"></div></div>
-<div class="card"><h3 id="upperHead"></h3><div id="upper"></div></div>
-<div class="card"><h2 id="totalBox">Mot: ₹0</h2><h3>Advance koto debe?</h3>
-<div class="advRow">
-<button class="adv" onclick="setAdv(500,this)">₹500</button>
-<button class="adv" onclick="setAdv(1000,this)">₹1,000</button>
-<button class="adv" onclick="setAdv('half',this)">Ordhek</button>
-<button class="adv" onclick="setAdv('full',this)">Puro</button></div>
-<p id="advMsg" style="font-weight:800"></p>
-<input id="custName" placeholder="Tomar naam">
-<div class="phoneRow"><select id="countryCode">
-<option value="977">🇳🇵 +977</option><option value="91">🇮🇳 +91</option></select>
-<input id="custPhone" type="tel" placeholder="10 number er phone"></div>
-<button class="btn" onclick="goPay()">Continue to Pay →</button>
+<section id="p2" class="page">
+<div class="head"><h1 id="tripTitle"></h1><p id="tripInfo"></p></div>
+<div class="legend"><span><i class="dot" style="background:#fff;border:2px solid #00A86B"></i>Khali</span>
+<span><i class="dot" style="background:#00A86B"></i>Tomar</span>
+<span><i class="dot" style="background:#D9DEDB"></i>Bikri</span></div>
+<div id="seatArea"></div>
+<div class="card"><div class="total" id="total">Seat bechho</div>
+<button class="btn" onclick="go(3)">Porer Dhapp →</button>
 <button class="btn btn2" onclick="go(1)">← Piche</button></div>
 </section>
 
-<section id="p6" class="page">
-<div class="head"><h1>Payment 💳</h1><p id="payAmt"></p></div>
-<div class="card"><div class="payRow">
-<button class="pay on" onclick="setPay('UPI',this)">🇮🇳 UPI</button>
-<button class="pay" onclick="setPay('eSewa',this)">🇳🇵 eSewa</button></div>
-<p id="payInfo" style="font-weight:700;white-space:pre-line"></p>
-<button class="btn btn2" onclick="openPayApp()">📱 Payment App Kholo</button>
-<input id="txnId" placeholder="Payment kore Transaction ID dao">
-<button class="btn" id="bookBtn" onclick="book()">✅ Payment Korechi, Ticket Dao</button>
-<button class="btn btn2" onclick="go(3)">← Piche</button></div>
-</section>
-
-<section id="p4" class="page">
-<div class="head"><h1>My Ticket ✅</h1><p>Booking Confirmed</p></div>
-<div class="card"><div class="qr" id="qrBox"></div><div id="ticketBox">Age seat book koro</div></div>
+<section id="p3" class="page">
+<div class="head"><h1>Tomar Details</h1><p id="summary"></p></div>
 <div class="card">
-<button class="btn" style="background:#25D366" onclick="sendWA()">💬 Malik ke WhatsApp e Pathao</button>
-<button class="btn btn2" onclick="downloadTicket()">⬇️ Download Ticket</button></div>
+<label>Naam</label><input id="cName" placeholder="Puro naam">
+<label>Mobile / WhatsApp</label><input id="cPhone" type="tel" placeholder="98XXXXXXXX">
+<label>Advance koto dichho ₹</label><input id="cAdvance" type="number" value="1000">
+<button class="btn" id="bookBtn" onclick="book()">✅ Booking Confirm Koro</button>
+<button class="btn btn2" onclick="go(2)">← Piche</button></div>
 </section>
-
-<section id="p5" class="page">
-<div class="head"><h1>Live Location</h1><p>● On Time</p></div>
-<div class="map"><span class="pin" style="left:18%;top:62%">🚌</span><span class="pin" style="right:16%;top:18%">📍</span></div>
-<div class="card"><p id="gpsMsg">Bus chharle ekhane live location dekhabe</p>
-<button class="btn" onclick="document.getElementById('gpsMsg').textContent='🚌 Bus ekhono chhareni'">📍 Live Location Dekho</button></div>
-</section>
-
-<div class="nav">
-<div onclick="go(1)"><b>🏠</b>Home</div>
-<div onclick="go(5)"><b>📍</b>Live</div>
-<div onclick="go(4)"><b>🎫</b>Ticket</div>
-</div></div>
+</div>
 
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {getFirestore,collection,doc,runTransaction,onSnapshot,query,where,orderBy}
+import {getFirestore,collection,addDoc,onSnapshot,query,orderBy}
 from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const firebaseConfig={apiKey:"AIzaSyA9f3TGwimkV5N7wenbDL_PX94vo2Ovb_U",
 authDomain:"bus-ticket-63bd0.firebaseapp.com",
 databaseURL:"https://bus-ticket-63bd0-default-rtdb.asia-southeast1.firebasedatabase.app",
 projectId:"bus-ticket-63bd0",storageBucket:"bus-ticket-63bd0.firebasestorage.app",
 messagingSenderId:"761983055213",appId:"1:761983055213:web:162d663d44d8d7255a9664"};
-const OWNER_WA="97798XXXXXXXX",UPI_ID="tomarupi@okaxis",ESEWA_ID="98XXXXXXXX";
 const db=getFirestore(initializeApp(firebaseConfig));
-let $=id=>document.getElementById(id);
-let trips=[],trip=null,selected={},bookedSeats=[],advanceChoice=null;
-let lastMsg='',fullPhone='',payMethod='UPI',unsub=null;
-let saved=localStorage.getItem('lastTicket');
-if(saved){lastMsg=saved;$('ticketBox').textContent=saved;showQR(saved)}
+let $=id=>document.getElementById(id),trips=[],bookings=[],trip=null,selected=[],searched=false;
+$('sDate').value=new Date().toISOString().slice(0,10);
 window.go=n=>{document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
 $('p'+n).classList.add('on');window.scrollTo(0,0)};
 onSnapshot(query(collection(db,'trips'),orderBy('date')),snap=>{
-  trips=[];snap.forEach(d=>trips.push({id:d.id,...d.data()}));
-  let today=new Date().toISOString().slice(0,10);
-  let list=trips.filter(t=>t.date>=today);
-  $('tripList').innerHTML=list.length?list.slice(0,60).map(t=>
-   `<div class="trip"><b>${t.from} → ${t.to}</b><br>📅 ${t.date} 🕗 ${t.time}<br>
-    <span class="tag">AC Sleeper</span> <span class="price">₹${t.lower}</span> theke
-    <button class="btn" onclick="openTrip('${t.id}')">Seat Bechho →</button></div>`).join('')
-   :'Ekhono kono bus nei, pore abar dekho';
-},e=>$('tripList').textContent='Error: '+e.message);
-window.openTrip=id=>{trip=trips.find(x=>x.id===id);selected={};advanceChoice=null;
-  document.querySelectorAll('.adv').forEach(b=>b.classList.remove('on'));
-  $('seatHead').textContent=`${trip.from} → ${trip.to} | ${trip.date} ${trip.time}`;
-  $('lowerHead').textContent='🛞 Nicher Tola, Seat ₹'+trip.lower;
-  $('upperHead').textContent=`🛏️ Uporer Tola, Single ₹${trip.single} | Double ₹${trip.double}`;
-  if(unsub)unsub();
-  unsub=onSnapshot(query(collection(db,'bookings'),where('tripId','==',id)),snap=>{
-    bookedSeats=[];snap.forEach(d=>bookedSeats.push(...d.data().seats));
-    bookedSeats.forEach(s=>delete selected[s]);drawSeats();refresh()});
-  drawSeats();refresh();go(3)};
-function drawSeats(){if(!trip)return;$('lower').innerHTML='';$('upper').innerHTML='';let n=1;
-  for(let r=0;r<6;r++){let row=document.createElement('div');row.className='seatRow';
-    for(let s=0;s<4;s++){if(s===2){let a=document.createElement('div');a.className='aisle';row.appendChild(a)}
-      row.appendChild(seatDiv('L'+n,'L'+n,'seat',trip.lower));n++}$('lower').appendChild(row)}
-  for(let r=1;r<=6;r++){let row=document.createElement('div');row.className='seatRow';
-    row.append(seatDiv('U'+r+' Single','U'+r+' 👤','seat sleeper',trip.single));
-    let a=document.createElement('div');a.className='aisle';row.appendChild(a);
-    row.append(seatDiv('U'+r+' Double','U'+r+' 👥 Double','seat sleeper double',trip.double));
-    $('upper').appendChild(row)}}
-function seatDiv(id,text,cls,price){let d=document.createElement('div');
-  d.className=cls;d.textContent=text;
-  if(bookedSeats.includes(id))d.classList.add('booked');
-  if(selected[id])d.classList.add('sel');
-  d.onclick=()=>{if(bookedSeats.includes(id))return alert('Ei seat book hoye geche');
-    if(selected[id])delete selected[id];else selected[id]=price;drawSeats();refresh()};return d}
-function totalAmount(){return Object.values(selected).reduce((a,b)=>a+b,0)}
-function advanceAmount(){let t=totalAmount();
-  if(advanceChoice==='half')return t/2;if(advanceChoice==='full')return t;
-  return advanceChoice?Math.min(advanceChoice,t):0}
-function refresh(){let t=totalAmount(),a=advanceAmount();
-  $('totalBox').textContent='Mot: ₹'+t.toLocaleString('en-IN');
-  $('advMsg').textContent=a?'Advance: ₹'+a+' | Baki bus e: ₹'+(t-a):''}
-window.setAdv=(v,el)=>{advanceChoice=v;
-  document.querySelectorAll('.adv').forEach(b=>b.classList.remove('on'));el.classList.add('on');refresh()};
-window.goPay=()=>{let ph=$('custPhone').value.replace(/\D/g,'');
-  if(!Object.keys(selected).length)return alert('Age seat bechho');
-  if(!advanceChoice)return alert('Advance bechho');
-  if(!$('custName').value.trim())return alert('Naam dao');
-  if(ph.length!==10)return alert('10 number er phone dao');
-  fullPhone=$('countryCode').value+ph;$('payAmt').textContent='Advance: ₹'+advanceAmount();
-  setPay(payMethod,document.querySelector('.pay'));go(6)};
-window.setPay=(m,el)=>{payMethod=m;
-  document.querySelectorAll('.pay').forEach(b=>b.classList.remove('on'));if(el)el.classList.add('on');
-  $('payInfo').textContent=m==='UPI'?'UPI ID: '+UPI_ID+'\nTaka: ₹'+advanceAmount()
-                                     :'eSewa ID: '+ESEWA_ID+'\nTaka: ₹'+advanceAmount()};
-window.openPayApp=()=>{if(payMethod==='UPI')
-  location.href='upi://pay?pa='+UPI_ID+'&pn=BusTicket&am='+advanceAmount()+'&cu=INR';
-  else alert('eSewa app khule '+ESEWA_ID+' te ₹'+advanceAmount()+' pathao')};
-function showQR(txt){$('qrBox').innerHTML='<img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data='+encodeURIComponent(txt)+'">'}
-window.book=async()=>{if(!$('txnId').value.trim())return alert('Transaction ID dao');
-  let seats=Object.keys(selected),t=totalAmount(),a=advanceAmount();
+  trips=[];snap.forEach(d=>trips.push({id:d.id,...d.data()}));drawTrips()});
+onSnapshot(collection(db,'bookings'),snap=>{
+  bookings=[];snap.forEach(d=>bookings.push({id:d.id,...d.data()}));
+  drawTrips();if(trip)drawSeats()});
+window.search=()=>{
+  if($('sFrom').value===$('sTo').value)return alert('Utha ar nama ek hobe na');
+  if(!$('sDate').value)return alert('Date dao');
+  searched=true;drawTrips()};
+function soldSeats(id){let s=[];bookings.filter(b=>b.tripId===id)
+  .forEach(b=>s.push(...b.seats));return s}
+function drawTrips(){
+  if(!searched)return;
+  let list=trips.filter(t=>t.from===$('sFrom').value&&t.to===$('sTo').value&&t.date===$('sDate').value);
+  $('resultTitle').textContent=`${$('sFrom').value} → ${$('sTo').value} | ${$('sDate').value}`;
+  $('trips').innerHTML=list.length?list.map(t=>{
+    let left=30-soldSeats(t.id).length;
+    return `<div class="trip"><div class="travels">🏢 ${t.travels||'Bus Service'}</div>
+    <div class="route">${t.from} → ${t.to}</div>
+    📅 ${t.date} &nbsp; 🕗 ${t.time}<br>
+    Niche ₹${t.lower} | Single ₹${t.single} | Double ₹${t.double}<br>
+    <b>${left} ta seat khali</b>
+    <button class="btn" onclick="openTrip('${t.id}')">Seat Bechho →</button></div>`}).join('')
+   :'Ei date e ei route e kono bus nei 😔<br>Onno date diye search koro'}
+window.openTrip=id=>{trip=trips.find(t=>t.id===id);selected=[];
+  $('tripTitle').textContent=`${trip.from} → ${trip.to}`;
+  $('tripInfo').textContent=`${trip.travels||''} | ${trip.date} | ${trip.time}`;
+  drawSeats();go(2)};
+function seatBtn(name,price,sold,cls=''){
+  let st=sold.includes(name)?'sold':selected.includes(name)?'sel':'';
+  return `<button class="seat ${cls} ${st}" ${st==='sold'?'disabled':''}
+   onclick="toggleSeat('${name}')">${name}<br>₹${price}</button>`}
+function drawSeats(){let sold=soldSeats(trip.id),h='';
+  h+='<div class="bus"><div class="driver">🧑‍✈️</div><h3>Nicher Seat</h3><div class="grid">';
+  for(let r=1;r<=4;r++){let a='L'+(r*2-1),b='L'+(r*2),c='L'+(r*2+7),d='L'+(r*2+8);
+    h+=seatBtn(a,trip.lower,sold)+seatBtn(b,trip.lower,sold)+'<div class="aisle">|</div>'
+      +seatBtn(c,trip.lower,sold)+seatBtn(d,trip.lower,sold)}
+  h+='</div></div><div class="bus"><h3>Uporer Single</h3><div class="grid">';
+  for(let r=1;r<=3;r++){let a='S'+(r*2-1),b='S'+(r*2);
+    h+=seatBtn(a,trip.single,sold,'sleeper wide')+'<div class="aisle">|</div>'
+      +seatBtn(b,trip.single,sold,'sleeper wide2')}
+  h+='</div><h3>Uporer Double</h3><div class="grid">';
+  for(let r=1;r<=4;r++){let a='D'+(r*2-1),b='D'+(r*2);
+    h+=seatBtn(a,trip.double,sold,'sleeper wide')+'<div class="aisle">|</div>'
+      +seatBtn(b,trip.double,sold,'sleeper wide2')}
+  h+='</div></div>';$('seatArea').innerHTML=h;updateTotal()}
+function priceOf(s){return s[0]==='L'?trip.lower:s[0]==='S'?trip.single:trip.double}
+window.toggleSeat=s=>{selected=selected.includes(s)?selected.filter(x=>x!==s):[...selected,s];
+  drawSeats()};
+function updateTotal(){let total=selected.reduce((a,s)=>a+priceOf(s),0);
+  $('total').textContent=selected.length?selected.join(', ')+' = ₹'+total:'Seat bechho';
+  $('summary').textContent=selected.length?`${trip.travels||''} ${trip.from} → ${trip.to} | ${trip.date} | Seat ${selected.join(', ')} | Mot ₹${total}`:''}
+window.book=async()=>{
+  if(!selected.length)return alert('Age seat bechho');
+  if(!$('cName').value||$('cPhone').value.length<10)return alert('Naam ar thik mobile number dao');
+  let total=selected.reduce((a,s)=>a+priceOf(s),0),adv=+$('cAdvance').value||0;
+  let msg=`🚌 Notun Booking\nTravels: ${trip.travels||''}\n${trip.from} → ${trip.to}\nDate: ${trip.date} Time: ${trip.time}\nSeat: ${selected.join(', ')}\nNaam: ${$('cName').value}\nMobile: ${$('cPhone').value}\nMot: ₹${total}\nAdvance: ₹${adv}\nBaki: ₹${total-adv}`;
   $('bookBtn').disabled=true;$('bookBtn').textContent='⏳ Booking hocche...';
-  try{await runTransaction(db,async(tx)=>{
-      let refs=seats.map(s=>doc(db,'seats',trip.id+'_'+s.replace(/ /g,'_')));
-      for(let ref of refs){let snap=await tx.get(ref);
-        if(snap.exists())throw new Error('Ei seat onno keu niye niyeche, onno seat bechho')}
-      lastMsg='🎫 BUS TICKET\nTarikh: '+trip.date+' '+trip.time+'\n'+trip.from+' → '+trip.to+
-      '\nNaam: '+$('custName').value+'\nPhone: +'+fullPhone+'\nSeat: '+seats.join(', ')+
-      '\nMot: ₹'+t+'\nAdvance: ₹'+a+' ('+payMethod+')\nTxn: '+$('txnId').value+'\nBaki: ₹'+(t-a);
-      refs.forEach(ref=>tx.set(ref,{tripId:trip.id,phone:fullPhone}));
-      tx.set(doc(collection(db,'bookings')),{tripId:trip.id,date:trip.date,seats,msg:lastMsg,
-        phone:fullPhone,name:$('custName').value,total:t,advance:a,time:Date.now()})});
-    localStorage.setItem('lastTicket',lastMsg);
-    $('ticketBox').textContent=lastMsg;showQR(lastMsg);selected={};go(4);
-  }catch(e){alert(e.message);go(3)}
-  $('bookBtn').disabled=false;$('bookBtn').textContent='✅ Payment Korechi, Ticket Dao'};
-window.sendWA=()=>{if(lastMsg)open('https://wa.me/'+OWNER_WA+'?text='+encodeURIComponent(lastMsg))};
-window.downloadTicket=()=>{let a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([lastMsg],{type:'text/plain'}));
-  a.download='bus-ticket.txt';a.click()};
+  try{
+    await addDoc(collection(db,'bookings'),{tripId:trip.id,seats:selected,
+      name:$('cName').value,phone:$('cPhone').value,total,advance:adv,msg});
+    alert('Booking hoye geche ✅');
+    if(trip.phone)window.open('https://wa.me/'+trip.phone+'?text='+encodeURIComponent(msg));
+    selected=[];go(1);
+  }catch(e){alert('Booking holo na: '+e.message)}
+  $('bookBtn').disabled=false;$('bookBtn').textContent='✅ Booking Confirm Koro'};
 </script></body></html>

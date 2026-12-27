@@ -77,7 +77,7 @@ function saveProfile(){
   body:JSON.stringify(user.uid)});
 }
 function myLink(){
- return location.origin+location.pathname.replace(/[^/]*$/,'bus.html')+'?bus='+codeOf(user.uid);
+ return location.origin+location.pathname.replace(/[^/]*$/,'index.html')+'?bus='+codeOf(user.uid);
 }
 function shareLink(){
  open('https://wa.me/?text='+encodeURIComponent('🚌 Bus ticket book koro:\n'+myLink()));
@@ -102,36 +102,4 @@ function saveBus(){
   seatPrice:+$('seatPrice').value||3500,
   sleeperPrice:+$('sleeperPrice').value||4000,
   doublePrice:+$('doublePrice').value||8000};
- fetch(fb+'/busOwners/'+user.uid+'/bus.json?auth='+user.token,
-  {method:'PUT',body:JSON.stringify(b)})
- .then(()=>alert('✅ Bus save hoyeche'));
-}
-function loadBookings(){
- fetch(fb+'/busBookings/'+user.uid+'.json?auth='+user.token)
- .then(r=>r.json()).then(all=>{
-  let rows=Object.entries(all||{}).map(([id,b])=>({id,...b}))
-   .filter(b=>b.date===$('filterDate').value);
-  let adv=rows.reduce((a,b)=>a+(+b.advance||0),0);
-  let mot=rows.reduce((a,b)=>a+(+b.total||0),0);
-  $('summary').textContent='Seat booking: '+rows.length+
-   ' | Mot ₹'+mot+' | Advance ₹'+adv+' | Baki ₹'+(mot-adv);
-  $('bookingList').innerHTML=rows.length?rows.map(b=>`
-   <div class="book">
-   <b>🎫 ${esc((b.seats||[]).join(', '))}</b><br>
-   👤 ${esc(b.name)}<br>📱 +${esc(b.phone)}<br>
-   ${esc(b.from)} → ${esc(b.to)}<br>
-   Mot ₹${b.total} | Advance ₹${b.advance} | Baki ₹${b.total-b.advance}<br>
-   Status: <b>${esc(b.status||'pending')}</b><br><br>
-   <button class="mini" style="background:#00A86B" onclick="setStatus('${b.id}','confirmed')">✅ Confirm</button>
-   <button class="mini red" onclick="setStatus('${b.id}','cancelled')">❌ Cancel</button><br><br>
-   <button class="mini wa" onclick="open('https://wa.me/${b.phone}')">💬 WhatsApp</button>
-   <button class="mini" style="background:#1565C0" onclick="location.href='tel:+${b.phone}'">📞 Call</button>
-   </div>`).join(''):'Ei tarikhe kono booking nai';
- }).catch(()=>$('bookingList').textContent='❌ Load holo na');
-}
-function setStatus(id,status){
- fetch(fb+'/busBookings/'+user.uid+'/'+id+'/status.json?auth='+user.token,
-  {method:'PUT',body:JSON.stringify(status)}).then(loadBookings);
-}
-if(user)show();
-</script></body></html>
+ fetch(f

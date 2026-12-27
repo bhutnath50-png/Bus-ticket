@@ -43,10 +43,10 @@ select,input{width:100%;padding:14px;margin:5px 0 12px;border:1px solid #DCE8DF;
 <div class="head"><h1>Namaste 🙏</h1><p>Kothay jabe?</p></div>
 <div class="card">
 <label>📍 Kotha theke uthbe?</label>
-<select id="from"><option>Kathmandu</option><option>Bardhaman</option><option>Ghatal</option><option>Panskura</option></select>
+<select id="fromPlace"><option>Kathmandu</option><option>Bardhaman</option><option>Ghatal</option><option>Panskura</option></select>
 <label>📍 Kothay nambe?</label>
-<select id="to"><option>Panskura</option><option>Ghatal</option><option>Bardhaman</option><option>Kathmandu</option></select>
-<label>📅 Tarikh</label><input type="date" id="date">
+<select id="toPlace"><option>Panskura</option><option>Ghatal</option><option>Bardhaman</option><option>Kathmandu</option></select>
+<label>📅 Tarikh</label><input type="date" id="travelDate">
 <button class="btn" onclick="go(2)">🔍 Bus Khujo</button>
 </div>
 <div class="card"><h3>Popular Routes</h3>
@@ -71,27 +71,27 @@ select,input{width:100%;padding:14px;margin:5px 0 12px;border:1px solid #DCE8DF;
 <div class="head"><h1>Select Your Seat</h1><p>⬜ Khali &nbsp; 🟩 Tomar &nbsp; ⬛ Book</p></div>
 <div class="card"><h3>🛞 Nicher Tola, Seat ₹3,500</h3><div id="lower"></div></div>
 <div class="card"><h3>🛏️ Uporer Tola, Single ₹4,000 | Double ₹8,000</h3><div id="upper"></div></div>
-<div class="card"><h2 id="total">Mot: ₹0</h2>
+<div class="card"><h2 id="totalBox">Mot: ₹0</h2>
 <h3>Advance koto debe?</h3>
 <button class="adv" onclick="setAdv(500,this)">₹500</button>
 <button class="adv" onclick="setAdv(1000,this)">₹1,000</button>
 <button class="adv" onclick="setAdv('half',this)">Ordhek</button>
 <button class="adv" onclick="setAdv('full',this)">Puro</button>
 <p id="advMsg" style="font-weight:800"></p>
-<input id="name" placeholder="Tomar naam">
+<input id="custName" placeholder="Tomar naam">
 <div class="phoneRow">
-<select id="code">
+<select id="countryCode">
 <option value="977">🇳🇵 +977</option>
 <option value="91">🇮🇳 +91</option>
 </select>
-<input id="phone" type="tel" placeholder="10 number er phone">
+<input id="custPhone" type="tel" placeholder="10 number er phone">
 </div>
 <button class="btn" onclick="book()">Continue to Pay →</button></div>
 </section>
 
 <section id="p4" class="page">
 <div class="head"><h1>My Ticket ✅</h1><p>Booking Confirmed</p></div>
-<div class="card"><div class="qr">▦</div><div id="ticket">Age seat book koro</div></div>
+<div class="card"><div class="qr">▦</div><div id="ticketBox">Age seat book koro</div></div>
 <div class="card">
 <button class="btn" style="background:#25D366" onclick="sendWA()">💬 WhatsApp e Pathao</button><br><br>
 <button class="btn btn2" onclick="downloadTicket()">⬇️ Download Ticket</button></div>
@@ -105,7 +105,7 @@ select,input{width:100%;padding:14px;margin:5px 0 12px;border:1px solid #DCE8DF;
 </div>
 <div class="card"><b style="font-size:19px">Sleeper AC Bus</b>
 <p id="gpsMsg">Bus chharle ekhane live location dekhabe</p>
-<button class="btn" onclick="gpsMsg.textContent='🚌 Bus ekhono chhareni'">📍 Live Location Dekho</button></div>
+<button class="btn" onclick="document.getElementById('gpsMsg').textContent='🚌 Bus ekhono chhareni'">📍 Live Location Dekho</button></div>
 </section>
 
 <div class="nav">
@@ -119,11 +119,12 @@ select,input{width:100%;padding:14px;margin:5px 0 12px;border:1px solid #DCE8DF;
 <script>
 let selected={},advanceChoice=null,lastMsg='',fullPhone='';
 let bookedSeats=['L3','L10','L17','U2 Single'];
-date.value=new Date().toISOString().slice(0,10);
+let $=id=>document.getElementById(id);
+$('travelDate').value=new Date().toISOString().slice(0,10);
 function go(n){
  document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
- document.getElementById('p'+n).classList.add('on');
- routeTxt.textContent=from.value+' → '+to.value;
+ $('p'+n).classList.add('on');
+ $('routeTxt').textContent=$('fromPlace').value+' → '+$('toPlace').value;
  window.scrollTo(0,0);
 }
 function totalAmount(){return Object.values(selected).reduce((a,b)=>a+b,0)}
@@ -132,8 +133,8 @@ function advanceAmount(){let t=totalAmount();
  if(advanceChoice==='full')return t;
  return advanceChoice?Math.min(advanceChoice,t):0}
 function refresh(){let t=totalAmount(),a=advanceAmount();
- total.textContent='Mot: ₹'+t.toLocaleString('en-IN');
- advMsg.textContent=a?'Advance: ₹'+a+' | Baki bus e: ₹'+(t-a):''}
+ $('totalBox').textContent='Mot: ₹'+t.toLocaleString('en-IN');
+ $('advMsg').textContent=a?'Advance: ₹'+a+' | Baki bus e: ₹'+(t-a):''}
 function setAdv(v,el){advanceChoice=v;
  document.querySelectorAll('.adv').forEach(b=>b.classList.remove('on'));
  el.classList.add('on');refresh()}
@@ -146,7 +147,7 @@ for(let r=0;r<6;r++){let row=document.createElement('div');row.className='seatRo
   let id='L'+n,d=document.createElement('div');d.className='seat';d.textContent=id;
   if(bookedSeats.includes(id))d.classList.add('booked');
   d.onclick=()=>toggle(d,id,3500);row.appendChild(d);n++}
- lower.appendChild(row)}
+ $('lower').appendChild(row)}
 for(let r=1;r<=6;r++){let row=document.createElement('div');row.className='seatRow';
  let sid='U'+r+' Single',s=document.createElement('div');
  s.className='seat sleeper';s.textContent='U'+r+' 👤';
@@ -156,20 +157,20 @@ for(let r=1;r<=6;r++){let row=document.createElement('div');row.className='seatR
  let did='U'+r+' Double',d=document.createElement('div');
  d.className='seat sleeper double';d.textContent='U'+r+' 👥 Double';
  d.onclick=()=>toggle(d,did,8000);
- row.append(s,a,d);upper.appendChild(row)}
+ row.append(s,a,d);$('upper').appendChild(row)}
 function book(){let seats=Object.keys(selected);
- let ph=phone.value.replace(/\D/g,'');
- if(from.value===to.value)return alert('Utha ar nama ek hobe na');
+ let ph=$('custPhone').value.replace(/\D/g,'');
+ if($('fromPlace').value===$('toPlace').value)return alert('Utha ar nama ek hobe na');
  if(!seats.length)return alert('Age seat bechho');
  if(!advanceChoice)return alert('Advance bechho');
- if(!name.value.trim())return alert('Naam dao');
+ if(!$('custName').value.trim())return alert('Naam dao');
  if(ph.length!==10)return alert('10 number er phone dao');
- fullPhone=code.value+ph;
+ fullPhone=$('countryCode').value+ph;
  let t=totalAmount(),a=advanceAmount();
- lastMsg='🎫 BUS TICKET\nTarikh: '+date.value+'\n'+from.value+' → '+to.value+
- '\nNaam: '+name.value+'\nPhone: +'+fullPhone+'\nSeat: '+seats.join(', ')+
+ lastMsg='🎫 BUS TICKET\nTarikh: '+$('travelDate').value+'\n'+$('fromPlace').value+' → '+$('toPlace').value+
+ '\nNaam: '+$('custName').value+'\nPhone: +'+fullPhone+'\nSeat: '+seats.join(', ')+
  '\nMot: ₹'+t+'\nAdvance: ₹'+a+'\nBaki: ₹'+(t-a);
- ticket.textContent=lastMsg;go(4)}
+ $('ticketBox').textContent=lastMsg;go(4)}
 function sendWA(){if(lastMsg)open('https://wa.me/'+fullPhone+'?text='+encodeURIComponent(lastMsg))}
 function downloadTicket(){let a=document.createElement('a');
  a.href=URL.createObjectURL(new Blob([lastMsg],{type:'text/plain'}));

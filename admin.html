@@ -12,9 +12,12 @@ body{margin:0;background:#EEF2F6;color:#123}
 .head{background:linear-gradient(135deg,#000,#123);color:#fff;padding:22px 18px;border-radius:0 0 26px 26px}
 .head h1{margin:0;font-size:26px}.head p{margin:5px 0 0;opacity:.9;line-height:1.5}
 .card{background:#fff;margin:14px;padding:16px;border-radius:18px;box-shadow:0 4px 18px #0002}
+label{font-size:13px;color:#678;font-weight:700}
 input{width:100%;padding:14px;margin:5px 0 12px;border:1px solid #DCE8DF;border-radius:12px;font-size:16px;background:#fff}
 .btn{width:100%;padding:15px;border:0;border-radius:14px;background:#123;color:#fff;font-size:17px;font-weight:800;cursor:pointer;margin:4px 0}
 .btn2{background:#fff;color:#123;border:2px solid #123}
+.btnGreen{background:#00A86B;color:#fff}
+.btnRed2{background:#fff;color:#c00;border:2px solid #c00;width:auto;padding:8px 12px;font-size:14px}
 .pinInput{font-size:28px;text-align:center;letter-spacing:8px;padding:18px}
 .trip{border:3px solid;border-radius:16px;padding:0;margin:10px 0;cursor:pointer;overflow:hidden}
 .tripHead{color:#fff;padding:12px;font-size:23px;font-weight:900;line-height:1.25}
@@ -26,6 +29,8 @@ input{width:100%;padding:14px;margin:5px 0 12px;border:1px solid #DCE8DF;border-
 .stat b{display:block;font-size:27px;color:#123}
 .stat span{font-size:13px;color:#678;font-weight:700}
 .stat.gold{background:#FFF6DE}.stat.gold b{color:#9A6B00}
+.stat.green{background:#E6F5EC}.stat.green b{color:#007A4D}
+.stat.red{background:#FDE8E8}.stat.red b{color:#C62828}
 .row{border:1px solid #DCE8DF;border-radius:14px;padding:13px;margin:10px 0;line-height:1.65}
 .rowHead{display:flex;justify-content:space-between;gap:10px;font-weight:900}
 .totalBox{background:#123;color:#fff;border-radius:16px;padding:18px;text-align:center;margin:14px 0;line-height:1.6}
@@ -52,9 +57,7 @@ border-radius:14px;padding:13px;margin:6px 0 12px;font-weight:800}
 
 <section id="p2" class="page">
 <div class="head"><h1>👑 Admin Dashboard</h1><p>Sob travels er mot hisab</p></div>
-<div class="card">
-<div class="statGrid" id="aStats"></div>
-</div>
+<div class="card"><div class="statGrid" id="aStats"></div></div>
 <div class="card"><h3>🏢 Sob Travels</h3><div id="aList">Loading...</div></div>
 <div class="card"><button class="btn btn2" onclick="logout()">Beriye Jao</button></div>
 </section>
@@ -63,9 +66,21 @@ border-radius:14px;padding:13px;margin:6px 0 12px;font-weight:800}
 <div class="head"><h1 id="sTitle">Statement</h1><p id="sInfo"></p></div>
 <div class="card">
 <div class="statGrid" id="sStats"></div>
+<div class="totalBox" id="sTotal"></div>
+<h3>💵 Commission er Taka Pelo</h3>
+<label>Koto taka dilo ₹</label>
+<input id="payAmount" type="number" placeholder="Jemon: 500">
+<label>Kon date e dilo</label>
+<input id="payDate" type="date">
+<label>Kichu likhte chao (na likhleo hobe)</label>
+<input id="payNote" placeholder="Jemon: Cash dilo / UPI dilo">
+<button class="btn btnGreen" id="payBtn" onclick="savePayment()">✅ Payment Save Koro</button>
+<h3>🧾 Payment er List</h3>
+<div id="payList"></div>
+</div>
+<div class="card">
 <h3>🧾 Date Onujayi Statement</h3>
 <div id="sList"></div>
-<div class="totalBox" id="sTotal"></div>
 <button class="btn btn2" onclick="history.back()">← Piche</button></div>
 </section>
 
@@ -78,7 +93,7 @@ border-radius:14px;padding:13px;margin:6px 0 12px;font-weight:800}
 
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {getFirestore,collection,onSnapshot,query,orderBy}
+import {getFirestore,collection,doc,addDoc,deleteDoc,onSnapshot,query,orderBy}
 from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const ADMIN_PIN='2580';
@@ -90,7 +105,8 @@ databaseURL:"https://bus-ticket-63bd0-default-rtdb.asia-southeast1.firebasedatab
 projectId:"bus-ticket-63bd0",storageBucket:"bus-ticket-63bd0.firebasestorage.app",
 messagingSenderId:"761983055213",appId:"1:761983055213:web:162d663d44d8d7255a9664"};
 const db=getFirestore(initializeApp(firebaseConfig));
-let $=id=>document.getElementById(id),trips=[],bookings=[],owners={},selOwner=null,selTrip=null;
+let $=id=>document.getElementById(id),trips=[],bookings=[],owners={},payments=[],selOwner=null,selTrip=null;
+$('payDate').value=new Date().toISOString().slice(0,10);
 
 let autoSave=localStorage.getItem('adminAutoSave')==='1';
 function drawSaveToggle(){$('saveToggle').classList.toggle('on',autoSave)}
@@ -170,6 +186,9 @@ onSnapshot(query(collection(db,'trips'),orderBy('date')),snap=>{
 onSnapshot(collection(db,'bookings'),snap=>{
   bookings=[];snap.forEach(d=>bookings.push({id:d.id,...d.data()}));
   draw();if(selOwner)drawStatement();if(selTrip)drawCustomers()});
+onSnapshot(collection(db,'commissionPayments'),snap=>{
+  payments=[];snap.forEach(d=>payments.push({id:d.id,...d.data()}));
+  draw();if(selOwner)drawStatement()});
 
 function tripStats(id){let b=bookings.filter(x=>x.tripId===id);
   let total=b.reduce((a,x)=>a+(x.total||0),0);
@@ -180,10 +199,16 @@ function tripStats(id){let b=bookings.filter(x=>x.tripId===id);
 function ownerTrips(ownerId){
   return trips.filter(t=>t.ownerId===ownerId)
     .sort((a,b)=>a.date.localeCompare(b.date)||a.time.localeCompare(b.time))}
+function ownerPayments(ownerId){
+  return payments.filter(p=>p.ownerId===ownerId)
+    .sort((a,b)=>a.date.localeCompare(b.date))}
 function ownerTotal(ownerId){
   let list=ownerTrips(ownerId),all=list.map(t=>tripStats(t.id));
   let seats=all.reduce((a,s)=>a+s.seats,0);
-  return {buses:list.length,seats,commission:seats*COMMISSION,
+  let commission=seats*COMMISSION;
+  let paid=ownerPayments(ownerId).reduce((a,p)=>a+(p.amount||0),0);
+  return {buses:list.length,seats,commission,paid,
+    commissionDue:commission-paid,
     total:all.reduce((a,s)=>a+s.total,0),
     advance:all.reduce((a,s)=>a+s.advance,0),
     due:all.reduce((a,s)=>a+s.due,0),list}}
@@ -192,11 +217,15 @@ function draw(){
     .sort((a,b)=>(a.travels||'').localeCompare(b.travels||''));
   let totals=arr.map(o=>ownerTotal(o.id));
   let seats=totals.reduce((a,t)=>a+t.seats,0);
+  let commission=seats*COMMISSION;
+  let paid=totals.reduce((a,t)=>a+t.paid,0);
   $('aStats').innerHTML=`
     <div class="stat"><b>${arr.length} ta</b><span>Mot travels</span></div>
-    <div class="stat"><b>${totals.reduce((a,t)=>a+t.buses,0)} ta</b><span>Mot bus</span></div>
     <div class="stat"><b>${seats} ta</b><span>Mot seat book</span></div>
-    <div class="stat gold"><b>₹${seats*COMMISSION}</b><span>Mot commission<br>seat pichu ₹${COMMISSION}</span></div>`;
+    <div class="stat gold"><b>₹${commission}</b><span>Mot commission</span></div>
+    <div class="stat green"><b>₹${paid}</b><span>Taka peyechi</span></div>
+    <div class="stat red"><b>₹${commission-paid}</b><span>Baki commission</span></div>
+    <div class="stat"><b>${totals.reduce((a,t)=>a+t.buses,0)} ta</b><span>Mot bus</span></div>`;
   $('aList').innerHTML=arr.length?arr.map(o=>{
     let t=ownerTotal(o.id),c=colorOf(o.id);
     return `<div class="trip" style="border-color:${c.main};background:${c.light}"
@@ -205,30 +234,63 @@ function draw(){
     <div class="tripBody">
     📱 Malik: ${o.phone}<br>
     🚌 Mot bus: <b>${t.buses} ta</b> | 👥 Mot lok: <b>${t.seats} jon</b><br>
-    💰 Mot taka ₹${t.total} | Advance ₹${t.advance}<br>
-    ⭐ <b>Mot commission: ${t.seats} × ₹${COMMISSION} = ₹${t.commission}</b><br>
+    ⭐ Mot commission: <b>₹${t.commission}</b><br>
+    ✅ Taka peyechi: <b>₹${t.paid}</b><br>
+    🔴 <b>Baki commission: ₹${t.commissionDue}</b><br>
     <b>Statement dekhte tipo 👆</b></div></div>`}).join('')
    :'Kono travels nei'}
-window.openOwner=id=>{selOwner=id;drawStatement();go(3)};
+window.openOwner=id=>{
+  selOwner=id;$('payAmount').value='';$('payNote').value='';
+  $('payDate').value=new Date().toISOString().slice(0,10);
+  drawStatement();go(3)};
+window.savePayment=async()=>{
+  let amount=+$('payAmount').value||0;
+  if(amount<=0)return alert('Koto taka dilo seta dao');
+  if(!$('payDate').value)return alert('Date dao');
+  let t=ownerTotal(selOwner);
+  if(amount>t.commissionDue&&
+     !confirm('Baki commission ₹'+t.commissionDue+', tar theke beshi ₹'+amount+' diccho. Thik ache?'))return;
+  $('payBtn').disabled=true;$('payBtn').textContent='⏳ Save hocche...';
+  try{
+    await addDoc(collection(db,'commissionPayments'),
+      {ownerId:selOwner,amount,date:$('payDate').value,note:$('payNote').value.trim()});
+    $('payAmount').value='';$('payNote').value='';
+    alert('Payment save hoye geche ✅\nBaki commission kome gelo');
+  }catch(e){alert('Save holo na: '+e.message)}
+  $('payBtn').disabled=false;$('payBtn').textContent='✅ Payment Save Koro'};
+window.deletePayment=async(id)=>{
+  if(!confirm('Ei payment ta muche debe? Baki commission abar bere jabe'))return;
+  await deleteDoc(doc(db,'commissionPayments',id))};
 function drawStatement(){
   let o=owners[selOwner];if(!o)return;
   let t=ownerTotal(selOwner),c=colorOf(selOwner);
   $('sTitle').textContent='🏢 '+o.travels;
   $('sInfo').textContent='📱 Malik: '+o.phone+' | Statement';
   $('sStats').innerHTML=`
-    <div class="stat"><b>${t.buses} ta</b><span>Mot bus</span></div>
     <div class="stat"><b>${t.seats} jon</b><span>Mot lok geche</span></div>
-    <div class="stat"><b>₹${t.total}</b><span>Mot taka</span></div>
-    <div class="stat gold"><b>₹${t.commission}</b><span>Mot commission</span></div>`;
+    <div class="stat gold"><b>₹${t.commission}</b><span>Mot commission</span></div>
+    <div class="stat green"><b>₹${t.paid}</b><span>Taka peyechi</span></div>
+    <div class="stat red"><b>₹${t.commissionDue}</b><span>Baki commission</span></div>`;
+  $('sTotal').innerHTML=
+    `${o.travels}<br>Mot commission ₹${t.commission} − peyechi ₹${t.paid}`+
+    `<b>₹${t.commissionDue}</b>Baki Commission`;
+  let pays=ownerPayments(selOwner);
+  $('payList').innerHTML=pays.length?pays.map(p=>{
+    let x=dateLines(p.date);
+    return `<div class="row">
+      <div class="rowHead"><span>✅ ₹${p.amount} pelo</span>
+      <button class="btn btnRed2" onclick="deletePayment('${p.id}')">🗑️ Mucho</button></div>
+      📅 ${x.big}<br>${x.sub}
+      ${p.note?'<br>📝 '+p.note:''}</div>`}).join('')
+   :'Ekhono kono payment payni';
   if(!t.list.length){
-    $('sList').innerHTML='Ei travels er kono bus nei';
-    $('sTotal').innerHTML='Mot Commission<b>₹0</b>';return}
-  let h='',lastDate='',dateSeats=0;
-  t.list.forEach((trip,i)=>{
+    $('sList').innerHTML='Ei travels er kono bus nei';return}
+  let h='',lastDate='';
+  t.list.forEach(trip=>{
     let s=tripStats(trip.id),x=dateLines(trip.date);
     if(trip.date!==lastDate){
       lastDate=trip.date;
-      dateSeats=t.list.filter(z=>z.date===trip.date)
+      let dateSeats=t.list.filter(z=>z.date===trip.date)
         .reduce((a,z)=>a+tripStats(z.id).seats,0);
       h+=`<div class="bigdate" style="color:${c.main}">📅 ${x.big}</div>
           <div class="bangladate">${x.sub}</div>
@@ -241,10 +303,7 @@ function drawStatement(){
       💰 Mot ₹${s.total} | Advance ₹${s.advance} | Baki ₹${s.due}<br>
       ⭐ Commission: ${s.seats} × ₹${COMMISSION} = <b>₹${s.commission}</b><br>
       <b>Customer dekhte tipo 👆</b></div>`});
-  $('sList').innerHTML=h;
-  $('sTotal').innerHTML=
-    `${o.travels}<br>Mot ${t.seats} jon × ₹${COMMISSION}`+
-    `<b>₹${t.commission}</b>Mot Commission`}
+  $('sList').innerHTML=h}
 window.openTrip=id=>{selTrip=trips.find(t=>t.id===id);drawCustomers();go(4)};
 function drawCustomers(){
   let t=selTrip,s=tripStats(t.id),x=dateLines(t.date),o=owners[t.ownerId]||{};

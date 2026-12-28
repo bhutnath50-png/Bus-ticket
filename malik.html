@@ -1,11 +1,14 @@
 <!DOCTYPE html>
 <html><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#007A4D">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
 <title>Bus Malik 🔐</title>
 <style>
 *{box-sizing:border-box;font-family:system-ui}
 body{margin:0;background:#EEF6F0;color:#123}
-.phone{max-width:430px;margin:auto;background:#fff;min-height:100vh;padding-bottom:110px}
+.phone{max-width:430px;margin:auto;background:#fff;min-height:100vh;padding-bottom:180px}
 .page{display:none}.page.on{display:block}
 .head{background:linear-gradient(135deg,#123,#007A4D);color:#fff;padding:22px 18px;border-radius:0 0 26px 26px}
 .head h1{margin:0;font-size:24px}.head p{margin:5px 0 0;opacity:.9;line-height:1.5}
@@ -23,9 +26,15 @@ input,select{width:100%;padding:14px;margin:5px 0 12px;border:1px solid #DCE8DF;
 .booking{border:1px solid #DCE8DF;border-radius:14px;padding:13px;margin:10px 0;line-height:1.7;font-size:15px}
 #rateBox{display:none;margin-top:10px}
 #addPanel{display:none}
-.floatBtn{position:fixed;right:18px;bottom:22px;z-index:99;background:#00A86B;color:#fff;
+#installBtn{display:none}
+.floatBtn{position:fixed;right:18px;bottom:92px;z-index:99;background:#00A86B;color:#fff;
 border:0;border-radius:999px;padding:18px 24px;font-size:19px;font-weight:900;
 box-shadow:0 8px 24px #0005;cursor:pointer}
+.bottomNav{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:430px;
+background:#fff;border-top:1px solid #DCE8DF;display:none;z-index:100;padding:8px 14px 14px}
+.bottomNav button{flex:1;padding:13px 6px;border:0;border-radius:14px;background:#fff;
+color:#678;font-weight:900;font-size:16px;cursor:pointer}
+.bottomNav button.on{background:#00A86B;color:#fff}
 .switch{display:flex;gap:8px;margin:10px 0}
 .switch button{flex:1;padding:14px 6px;border-radius:14px;border:2px solid #00A86B;background:#fff;color:#007A4D;font-weight:900;font-size:15px;cursor:pointer}
 .switch button.on{background:#00A86B;color:#fff}
@@ -42,6 +51,10 @@ box-shadow:0 8px 24px #0005;cursor:pointer}
 .phoneRow{display:flex;gap:8px}.phoneRow select{width:125px}.phoneRow input{flex:1}
 .total{font-size:20px;font-weight:900;text-align:center;margin:10px}
 .pinInput{font-size:28px;text-align:center;letter-spacing:8px;padding:18px}
+.statGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.stat{background:#F0FAF4;border-radius:16px;padding:16px;text-align:center}
+.stat b{display:block;font-size:26px;color:#007A4D}
+.stat span{font-size:13px;color:#678;font-weight:700}
 </style></head><body>
 <div class="phone">
 <section id="p1" class="page on">
@@ -60,6 +73,9 @@ box-shadow:0 8px 24px #0005;cursor:pointer}
 
 <section id="p2" class="page">
 <div class="head"><h1 id="ownerTitle">🔐 Bus Malik</h1><p>Amar bus er list</p></div>
+<div class="card" id="installCard" style="display:none">
+<button class="btn" id="installBtn" onclick="installApp()">📱 Mobile e App Install Koro</button>
+</div>
 <div id="addPanel">
 <div class="card">
 <button class="btn btn2" onclick="toggleRate()">💰 Rate Change</button>
@@ -138,7 +154,42 @@ box-shadow:0 8px 24px #0005;cursor:pointer}
 <button class="btn btn2" onclick="history.back()">← Na, Piche Jao</button>
 </div>
 </section>
+
+<section id="p7" class="page">
+<div class="head"><h1>📊 Dashboard</h1><p>Date onujayi sob bus</p></div>
+<div class="card"><div id="dashList">Loading...</div></div>
+</section>
+
+<section id="p8" class="page">
+<div class="head"><h1>📊 Bus er Hisab</h1><p id="dashInfo"></p></div>
+<div class="card">
+<div class="statGrid" id="dashStats"></div>
+<h3>💸 Kar Kar Baki Ache</h3>
+<div id="dueList"></div>
+<button class="btn" onclick="customerList()">👥 Customer List</button>
+<button class="btn btn2" onclick="openSeats(seatTrip.id)">💺 Seat Dekho</button>
+<button class="btn btn2" onclick="history.back()">← Piche</button>
 </div>
+</section>
+</div>
+
+<nav class="bottomNav" id="bottomNav">
+<button id="navHome" class="on" onclick="navGo(2)">🏠<br>Home</button>
+<button id="navDash" onclick="navGo(7)">📊<br>Dashboard</button>
+</nav>
+
+<script>
+let installPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault();installPrompt=e;
+  document.getElementById('installCard').style.display='block';
+  document.getElementById('installBtn').style.display='block'});
+window.installApp=async()=>{
+  if(!installPrompt)return alert('Chrome er upore ⋮ menu te tipo, tarpor Add to Home screen / Install app tipo');
+  installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;
+  document.getElementById('installCard').style.display='none'};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script>
 
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -185,11 +236,14 @@ history.replaceState({page:1},'');
 window.go=(n,fromBack,replace)=>{
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
   $('p'+n).classList.add('on');window.scrollTo(0,0);
+  $('navHome').classList.toggle('on',n===2);
+  $('navDash').classList.toggle('on',n===7||n===8);
   if(replace)history.replaceState({page:n},'');
   else if(!fromBack&&n!==currentPage)history.pushState({page:n},'');
   currentPage=n};
+window.navGo=n=>{if(n===7)drawDash();go(n,false,true)};
 window.onpopstate=e=>{
-  if(currentPage===2||currentPage===1)return;
+  if(currentPage===2||currentPage===1||currentPage===7)return;
   let n=e.state&&e.state.page?e.state.page:2;
   if(owner&&n===1)n=2;
   go(n,true)};
@@ -223,7 +277,8 @@ function start(){$('ownerTitle').textContent='🏢 '+owner.travels;
   if(owner.lastDate){$('oDate').value=owner.lastDate;
     localStorage.setItem('lastDate',owner.lastDate)}
   $('addPanel').style.display='none';$('floatBtn').textContent='➕ Notun Bus';
-  showOwnerDate();showRate();go(2,false,true);draw()}
+  $('bottomNav').style.display='flex';
+  showOwnerDate();showRate();go(2,false,true);draw();drawDash()}
 function showRate(){$('rateShow').textContent=
   `Fix Rate: Niche ₹${owner.lower} | Single ₹${owner.single} | Double ₹${owner.double}`}
 window.toggleRate=()=>{let b=$('rateBox');
@@ -234,16 +289,18 @@ window.saveRate=async()=>{
     {lower:owner.lower,single:owner.single,double:owner.double});
   $('rateBox').style.display='none';showRate();
   alert('Rate fix hoye geche ✅')};
-window.logout=()=>{owner=null;go(1,false,true)};
+window.logout=()=>{owner=null;$('bottomNav').style.display='none';go(1,false,true)};
 onSnapshot(query(collection(db,'trips'),orderBy('date')),snap=>{
-  trips=[];snap.forEach(d=>trips.push({id:d.id,...d.data()}));draw();
+  trips=[];snap.forEach(d=>trips.push({id:d.id,...d.data()}));draw();drawDash();
   if(seatTrip)drawSeats()});
 onSnapshot(collection(db,'bookings'),snap=>{
-  bookings=[];snap.forEach(d=>bookings.push({id:d.id,...d.data()}));draw();
+  bookings=[];snap.forEach(d=>bookings.push({id:d.id,...d.data()}));draw();drawDash();
   if(seatTrip)drawSeats()});
 function stats(id){let b=bookings.filter(x=>x.tripId===id);
+  let total=b.reduce((a,x)=>a+(x.total||0),0);
+  let advance=b.reduce((a,x)=>a+(x.advance||0),0);
   return {people:b.reduce((a,x)=>a+x.seats.length,0),
-          advance:b.reduce((a,x)=>a+(x.advance||0),0),list:b}}
+          total,advance,due:total-advance,list:b}}
 function draw(){if(!owner)return;
   let today=new Date().toISOString().slice(0,10);
   let list=trips.filter(t=>t.ownerId===owner.id&&t.date>=today&&
@@ -259,6 +316,40 @@ function draw(){if(!owner)return;
     <button class="btn btn2 small" onclick="event.stopPropagation();passengers('${t.id}')">👥 Customer List</button>
     <button class="btn btnRed2 small" onclick="event.stopPropagation();deleteTrip('${t.id}')">🗑️ Muche Dao</button></div>`}).join('')
    :'Ei dike kono bus nei'}
+function drawDash(){if(!owner)return;
+  let list=trips.filter(t=>t.ownerId===owner.id)
+    .sort((a,b)=>a.date.localeCompare(b.date)||a.time.localeCompare(b.time));
+  if(!list.length){$('dashList').innerHTML='Kono bus nei';return}
+  let h='',lastDate='';
+  list.forEach(t=>{let s=stats(t.id),x=dateLines(t.date);
+    if(t.date!==lastDate){lastDate=t.date;
+      h+=`<div class="bigdate">📅 ${x.big}</div><div class="bangladate">${x.sub}</div>`}
+    h+=`<div class="trip" onclick="dashDetail('${t.id}')">
+    <b>${t.from} → ${t.to}</b> | 🕗 ${t.time}<br>
+    👥 ${s.people} jon | Mot ₹${s.total}<br>
+    Advance ₹${s.advance} | <b>Baki ₹${s.due}</b><br>
+    <b>Hisab dekhte tipo 👆</b></div>`});
+  $('dashList').innerHTML=h}
+window.dashDetail=id=>{
+  seatTrip=trips.find(t=>t.id===id);
+  let t=seatTrip,s=stats(id),x=dateLines(t.date);
+  $('dashInfo').innerHTML=`${t.travels||''}<br>${t.from} → ${t.to}<br><b>${x.big}</b><br>${x.sub}<br>Time: ${t.time}`;
+  $('dashStats').innerHTML=`
+    <div class="stat"><b>${s.people} jon</b><span>Koto lok jacche</span></div>
+    <div class="stat"><b>${30-s.people} ta</b><span>Seat khali</span></div>
+    <div class="stat"><b>₹${s.total}</b><span>Mot taka</span></div>
+    <div class="stat"><b>₹${s.advance}</b><span>Advance eseche</span></div>
+    <div class="stat"><b>₹${s.due}</b><span>Baki ache</span></div>
+    <div class="stat"><b>${s.list.filter(b=>(b.total||0)>(b.advance||0)).length} jon</b><span>Baki wala lok</span></div>`;
+  let due=s.list.filter(b=>(b.total||0)>(b.advance||0));
+  $('dueList').innerHTML=due.length?due.map((b,i)=>
+    `<div class="booking"><b>${i+1}. ${b.name}</b><br>
+    📱 Phone: ${b.phone}<br>
+    💺 Seat: <b>${b.seats.join(', ')}</b><br>
+    ⬆️ Uthbe: <b>${b.board||t.from}</b> | ⬇️ Nambe: <b>${b.drop||t.to}</b><br>
+    Mot ₹${b.total||0} | Advance ₹${b.advance||0} | <b>Baki ₹${(b.total||0)-(b.advance||0)}</b></div>`).join('')
+   :'Karor baki nei ✅';
+  go(8)};
 window.openSeats=id=>{seatTrip=trips.find(t=>t.id===id);drawSeats();go(4)};
 function priceOf(t,s){return s[0]==='L'?t.lower:s[0]==='S'?t.single:t.double}
 window.bookSeat=name=>{

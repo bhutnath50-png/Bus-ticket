@@ -20,7 +20,7 @@ input,select{width:100%;padding:14px;margin:5px 0 12px;border:1px solid #DCE8DF;
 .trip{border:1px solid #DCE8DF;border-radius:14px;padding:13px;margin:10px 0;cursor:pointer}
 .bigdate{font-size:22px;font-weight:900;color:#007A4D;margin:6px 0 2px;line-height:1.3}
 .bangladate{font-size:21px;font-weight:900;color:#123;line-height:1.4;margin-bottom:6px}
-.booking{white-space:pre-line;border-bottom:1px solid #eee;padding:12px 0;font-size:14px;line-height:1.6}
+.booking{border:1px solid #DCE8DF;border-radius:14px;padding:13px;margin:10px 0;line-height:1.7;font-size:15px}
 #rateBox{display:none;margin-top:10px}
 #addPanel{display:none}
 .floatBtn{position:fixed;right:18px;bottom:22px;z-index:99;background:#00A86B;color:#fff;
@@ -92,7 +92,7 @@ box-shadow:0 8px 24px #0005;cursor:pointer}
 </section>
 
 <section id="p3" class="page">
-<div class="head"><h1>Passenger List</h1><p id="adminDate"></p></div>
+<div class="head"><h1>👥 Customer List</h1><p id="adminDate"></p></div>
 <div class="card" id="adminList"></div>
 <div class="card"><button class="btn btn2" onclick="history.back()">← Piche</button></div>
 </section>
@@ -102,7 +102,10 @@ box-shadow:0 8px 24px #0005;cursor:pointer}
 <div class="legend"><span><i class="dot" style="background:#fff;border:2px solid #00A86B"></i>Khali, book korte tipo</span>
 <span><i class="dot" style="background:#D9DEDB"></i>Book hoyeche, cancel korte tipo</span></div>
 <div id="seatArea"></div>
-<div class="card"><button class="btn btn2" onclick="history.back()">← Piche</button></div>
+<div class="card">
+<button class="btn" onclick="customerList()">👥 Customer List</button>
+<button class="btn btn2" onclick="history.back()">← Piche</button>
+</div>
 </section>
 
 <section id="p5" class="page">
@@ -114,6 +117,10 @@ box-shadow:0 8px 24px #0005;cursor:pointer}
 <select id="bCode"><option value="977">🇳🇵 +977</option><option value="91">🇮🇳 +91</option></select>
 <input id="bPhone" type="tel" placeholder="98XXXXXXXX">
 </div>
+<label>Uthbe kotha theke</label><select id="bBoard">
+<option>Kathmandu</option><option>Bardhaman</option><option>Ghatal</option><option>Panskura</option></select>
+<label>Nambe kothay</label><select id="bDrop">
+<option>Panskura</option><option>Ghatal</option><option>Bardhaman</option><option>Kathmandu</option></select>
 <label>Advance koto nile ₹</label><input id="bAdvance" type="number" value="1000">
 <div class="total" id="bookTotal"></div>
 <button class="btn" id="confirmBtn" onclick="confirmBooking()">✅ Booking Complete + WhatsApp e Ticket Pathao</button>
@@ -249,7 +256,7 @@ function draw(){if(!owner)return;
     Rate: Niche ₹${t.lower} | Single ₹${t.single} | Double ₹${t.double}<br>
     👥 <b>${s.people} jon</b> jacche | Advance: <b>₹${s.advance}</b><br>
     <b>Seat dekhte box e tipo 👆</b><br>
-    <button class="btn btn2 small" onclick="event.stopPropagation();passengers('${t.id}')">👥 Ke Ke Jacche</button>
+    <button class="btn btn2 small" onclick="event.stopPropagation();passengers('${t.id}')">👥 Customer List</button>
     <button class="btn btnRed2 small" onclick="event.stopPropagation();deleteTrip('${t.id}')">🗑️ Muche Dao</button></div>`}).join('')
    :'Ei dike kono bus nei'}
 window.openSeats=id=>{seatTrip=trips.find(t=>t.id===id);drawSeats();go(4)};
@@ -260,19 +267,22 @@ window.bookSeat=name=>{
   $('bookInfo').innerHTML=`${t.travels||''}<br>${t.from} → ${t.to}<br><b>${x.big}</b><br>${x.sub}<br>Time: ${t.time} | Seat: <b>${name}</b>`;
   $('bookTotal').textContent='Mot: ₹'+priceOf(t,name);
   $('bName').value='';$('bPhone').value='';$('bAdvance').value=1000;
+  $('bBoard').value=t.from;$('bDrop').value=t.to;
   go(5)};
 window.confirmBooking=async()=>{
   let t=seatTrip,name=bookSeatName,total=priceOf(t,name),x=dateLines(t.date);
   let custName=$('bName').value.trim(),phone=$('bPhone').value.trim();
+  let board=$('bBoard').value,drop=$('bDrop').value;
   if(!custName)return alert('Customer er naam dao');
   if(phone.length<10)return alert('Thik WhatsApp number dao');
+  if(board===drop)return alert('Utha ar nama ek hobe na');
   let advance=+$('bAdvance').value||0;
-  let ticket=`🎫 Tomar Bus Ticket\nTravels: ${t.travels||''}\n${t.from} → ${t.to}\nDate: ${x.big}\n${x.sub}\nTime: ${t.time}\nSeat: ${name}\nNaam: ${custName}\nMot: ₹${total}\nAdvance: ₹${advance}\nBaki: ₹${total-advance}`;
-  let msg=`🚌 Booking (Malik theke)\nTravels: ${t.travels||''}\n${t.from} → ${t.to}\nDate: ${x.big}\n${x.sub}\nTime: ${t.time}\nSeat: ${name}\nNaam: ${custName}\nMobile: ${phone}\nMot: ₹${total}\nAdvance: ₹${advance}\nBaki: ₹${total-advance}`;
+  let ticket=`🎫 Tomar Bus Ticket\nTravels: ${t.travels||''}\n${t.from} → ${t.to}\nDate: ${x.big}\n${x.sub}\nTime: ${t.time}\nSeat: ${name}\nNaam: ${custName}\nUthbe: ${board}\nNambe: ${drop}\nMot: ₹${total}\nAdvance: ₹${advance}\nBaki: ₹${total-advance}`;
+  let msg=`🚌 Booking (Malik theke)\nTravels: ${t.travels||''}\n${t.from} → ${t.to}\nDate: ${x.big}\n${x.sub}\nTime: ${t.time}\nSeat: ${name}\nNaam: ${custName}\nMobile: ${phone}\nUthbe: ${board}\nNambe: ${drop}\nMot: ₹${total}\nAdvance: ₹${advance}\nBaki: ₹${total-advance}`;
   $('confirmBtn').disabled=true;$('confirmBtn').textContent='⏳ Booking hocche...';
   try{
     await addDoc(collection(db,'bookings'),{tripId:t.id,seats:[name],
-      name:custName,phone,total,advance,msg});
+      name:custName,phone,board,drop,total,advance,msg});
     alert('Booking complete ✅\nEbar WhatsApp khulbe, Send tipo');
     window.open('https://wa.me/'+$('bCode').value+phone+'?text='+encodeURIComponent(ticket));
     history.back();
@@ -284,7 +294,7 @@ window.cancelSeat=name=>{
   if(!b)return;
   cancelSeatName=name;
   let t=seatTrip,x=dateLines(t.date);
-  $('cancelInfo').innerHTML=`${t.from} → ${t.to}<br><b>${x.big}</b><br>${x.sub}<br>Seat: <b>${name}</b> | Naam: <b>${b.name}</b><br>Mobile: ${b.phone}`;
+  $('cancelInfo').innerHTML=`${t.from} → ${t.to}<br><b>${x.big}</b><br>${x.sub}<br>Seat: <b>${name}</b> | Naam: <b>${b.name}</b><br>Mobile: ${b.phone}<br>Uthbe: ${b.board||t.from} | Nambe: ${b.drop||t.to}`;
   $('cPin').value='';
   go(6)};
 window.confirmCancel=async()=>{
@@ -347,8 +357,18 @@ window.deleteTrip=async(id)=>{let s=stats(id);
   if(s.people&&!confirm('Ei bus e '+s.people+' jon book koreche. Tobu muchbe?'))return;
   if(!confirm('Bus ta muche debe?'))return;
   await deleteDoc(doc(db,'trips',id))};
-window.passengers=id=>{let t=trips.find(x=>x.id===id),s=stats(id),x=dateLines(t.date);
-  $('adminDate').innerHTML=`${t.from} → ${t.to}<br><b>${x.big}</b><br>${x.sub}<br>Time: ${t.time} | ${s.people} jon | Advance ₹${s.advance}`;
-  $('adminList').innerHTML=s.list.length?s.list.map(b=>
-    '<div class="booking">'+b.msg+'</div>').join(''):'Ekhono keu book koreni';go(3)};
+function showCustomerList(t){
+  let s=stats(t.id),x=dateLines(t.date);
+  $('adminDate').innerHTML=`${t.travels||''}<br>${t.from} → ${t.to}<br><b>${x.big}</b><br>${x.sub}<br>Time: ${t.time} | ${s.people} jon | Advance ₹${s.advance}`;
+  $('adminList').innerHTML=s.list.length?s.list.map((b,i)=>
+    `<div class="booking"><b>${i+1}. ${b.name}</b><br>
+    📱 Phone: ${b.phone}<br>
+    💺 Seat: <b>${b.seats.join(', ')}</b><br>
+    ⬆️ Uthbe: <b>${b.board||t.from}</b><br>
+    ⬇️ Nambe: <b>${b.drop||t.to}</b><br>
+    💰 Mot ₹${b.total||0} | Advance ₹${b.advance||0} | Baki ₹${(b.total||0)-(b.advance||0)}</div>`).join('')
+   :'Ekhono keu book koreni';
+  go(3)}
+window.customerList=()=>showCustomerList(seatTrip);
+window.passengers=id=>showCustomerList(trips.find(x=>x.id===id));
 </script></body></html>

@@ -17,6 +17,8 @@ input,select{width:100%;padding:14px;margin:5px 0 12px;border:1px solid #DCE8DF;
 .btnRed{background:#fff;color:#c00;border:2px solid #c00}
 .small{width:auto;padding:9px 13px;font-size:14px}
 .trip{border:1px solid #DCE8DF;border-radius:14px;padding:13px;margin:10px 0}
+.bigdate{font-size:22px;font-weight:900;color:#007A4D;margin:6px 0 2px;line-height:1.25}
+.subdate{font-size:15px;font-weight:700;color:#345;line-height:1.5;margin-bottom:6px}
 .booking{white-space:pre-line;border-bottom:1px solid #eee;padding:12px 0;font-size:14px;line-height:1.6}
 </style></head><body>
 <div class="phone">
@@ -42,6 +44,7 @@ input,select{width:100%;padding:14px;margin:5px 0 12px;border:1px solid #DCE8DF;
 <label>Kothay</label><select id="oTo">
 <option>Panskura</option><option>Ghatal</option><option>Bardhaman</option><option>Kathmandu</option></select>
 <label>Date</label><input type="date" id="oDate">
+<div class="subdate" id="ownerDateShow"></div>
 <label>Time</label><input type="time" id="oTime" value="20:00">
 <label>Nicher Seat Rate ₹</label><input type="number" id="oLower" value="3500">
 <label>Uporer Single Rate ₹</label><input type="number" id="oSingle" value="4000">
@@ -70,6 +73,28 @@ messagingSenderId:"761983055213",appId:"1:761983055213:web:162d663d44d8d7255a966
 const db=getFirestore(initializeApp(firebaseConfig));
 let $=id=>document.getElementById(id),trips=[],bookings=[],owner=null;
 $('oDate').value=new Date().toISOString().slice(0,10);
+
+const EN_MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const EN_DAY=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const BN_DAY=['Robibar','Sombar','Mongolbar','Budhbar','Brihospotibar','Shukrobar','Shonibar'];
+const BN_MON=['Boishakh','Joishtho','Asharh','Srabon','Bhadro','Ashwin','Kartik','Agrahayan','Poush','Magh','Falgun','Choitro'];
+function banglaDate(d){
+  let starts=[[3,14],[4,15],[5,15],[6,16],[7,16],[8,16],[9,17],[10,16],[11,16],[0,15],[1,14],[2,15]];
+  let y=d.getFullYear(),m=d.getMonth(),day=d.getDate(),idx=-1,start=null;
+  for(let i=0;i<12;i++){let s=new Date(y,starts[i][0],starts[i][1]);
+    if(d>=s){idx=i;start=s}}
+  if(idx===-1){idx=11;start=new Date(y-1,2,15)}
+  let bDay=Math.floor((d-start)/86400000)+1;
+  let bYear=(m>3||(m===3&&day>=14))?y-593:y-594;
+  return bDay+' '+BN_MON[idx]+' '+bYear}
+function dateLines(ds){let d=new Date(ds+'T00:00:00');
+  return {big:d.getDate()+' '+EN_MON[d.getMonth()]+' '+d.getFullYear()+', '+EN_DAY[d.getDay()],
+    sub:'Bangla: '+banglaDate(d)+', '+BN_DAY[d.getDay()]}}
+function showOwnerDate(){if(!$('oDate').value)return;
+  let x=dateLines($('oDate').value);
+  $('ownerDateShow').innerHTML='<span class="bigdate">'+x.big+'</span><br>'+x.sub}
+$('oDate').addEventListener('change',showOwnerDate);showOwnerDate();
+
 window.go=n=>{document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
 $('p'+n).classList.add('on');window.scrollTo(0,0)};
 window.register=async()=>{
@@ -101,8 +126,10 @@ function stats(id){let b=bookings.filter(x=>x.tripId===id);
 function draw(){if(!owner)return;
   let today=new Date().toISOString().slice(0,10);
   let list=trips.filter(t=>t.ownerId===owner.id&&t.date>=today);
-  $('ownerTrips').innerHTML=list.length?list.map(t=>{let s=stats(t.id);
-    return `<div class="trip"><b>${t.from} → ${t.to}</b><br>📅 ${t.date} 🕗 ${t.time}<br>
+  $('ownerTrips').innerHTML=list.length?list.map(t=>{let s=stats(t.id),x=dateLines(t.date);
+    return `<div class="trip"><b>${t.from} → ${t.to}</b>
+    <div class="bigdate">📅 ${x.big}</div>
+    <div class="subdate">${x.sub}<br>🕗 Time: ${t.time}</div>
     Rate: Niche ₹${t.lower} | Single ₹${t.single} | Double ₹${t.double}<br>
     👥 <b>${s.people} jon</b> jacche | Advance: <b>₹${s.advance}</b><br>
     <button class="btn btn2 small" onclick="passengers('${t.id}')">👥 Ke Ke Jacche</button>
@@ -131,8 +158,8 @@ window.deleteTrip=async(id)=>{let s=stats(id);
   if(s.people&&!confirm('Ei bus e '+s.people+' jon book koreche. Tobu muchbe?'))return;
   if(!confirm('Bus ta muche debe?'))return;
   await deleteDoc(doc(db,'trips',id))};
-window.passengers=id=>{let t=trips.find(x=>x.id===id),s=stats(id);
-  $('adminDate').textContent=`${t.from} → ${t.to} | ${t.date} ${t.time} | ${s.people} jon | Advance ₹${s.advance}`;
+window.passengers=id=>{let t=trips.find(x=>x.id===id),s=stats(id),x=dateLines(t.date);
+  $('adminDate').innerHTML=`${t.from} → ${t.to}<br><b>${x.big}</b><br>${x.sub}<br>Time: ${t.time} | ${s.people} jon | Advance ₹${s.advance}`;
   $('adminList').innerHTML=s.list.length?s.list.map(b=>
     '<div class="booking">'+b.msg+'</div>').join(''):'Ekhono keu book koreni';go(3)};
 </script></body></html>

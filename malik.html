@@ -16,11 +16,24 @@ input,select{width:100%;padding:14px;margin:5px 0 12px;border:1px solid #DCE8DF;
 .btn2{background:#fff;color:#007A4D;border:2px solid #00A86B}
 .btnRed{background:#fff;color:#c00;border:2px solid #c00}
 .small{width:auto;padding:9px 13px;font-size:14px}
-.trip{border:1px solid #DCE8DF;border-radius:14px;padding:13px;margin:10px 0}
+.trip{border:1px solid #DCE8DF;border-radius:14px;padding:13px;margin:10px 0;cursor:pointer}
 .bigdate{font-size:22px;font-weight:900;color:#007A4D;margin:6px 0 2px;line-height:1.3}
 .bangladate{font-size:21px;font-weight:900;color:#123;line-height:1.4;margin-bottom:6px}
 .booking{white-space:pre-line;border-bottom:1px solid #eee;padding:12px 0;font-size:14px;line-height:1.6}
 #rateBox{display:none;margin-top:10px}
+.switch{display:flex;gap:8px;margin:10px 0}
+.switch button{flex:1;padding:14px 6px;border-radius:14px;border:2px solid #00A86B;background:#fff;color:#007A4D;font-weight:900;font-size:15px;cursor:pointer}
+.switch button.on{background:#00A86B;color:#fff}
+.legend{display:flex;gap:14px;justify-content:center;font-size:13px;margin:12px}
+.dot{width:16px;height:16px;border-radius:5px;display:inline-block;vertical-align:-3px;margin-right:4px}
+.bus{border:3px solid #123;border-radius:34px 34px 20px 20px;padding:18px 12px;margin:14px;background:#F8FCF9}
+.driver{text-align:right;font-size:26px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:1fr 1fr 44px 1fr 1fr;gap:9px;align-items:center}
+.seat{min-height:52px;border-radius:12px;border:2px solid #00A86B;background:#fff;font-weight:800;font-size:13px;padding:4px}
+.seat.sold{background:#D9DEDB;color:#667;border-color:#D9DEDB}
+.seat.sleeper{min-height:92px}
+.wide{grid-column:1/3}.wide2{grid-column:4/6}
+.aisle{text-align:center;color:#9AB;font-size:11px}
 </style></head><body>
 <div class="phone">
 <section id="p1" class="page on">
@@ -39,7 +52,6 @@ input,select{width:100%;padding:14px;margin:5px 0 12px;border:1px solid #DCE8DF;
 
 <section id="p2" class="page">
 <div class="head"><h1 id="ownerTitle">🔐 Bus Malik</h1><p>Bus add, rate change, passenger list</p></div>
-
 <div class="card">
 <button class="btn btn2" onclick="toggleRate()">💰 Rate Change</button>
 <div id="rateBox">
@@ -50,7 +62,6 @@ input,select{width:100%;padding:14px;margin:5px 0 12px;border:1px solid #DCE8DF;
 </div>
 <div id="rateShow" style="margin-top:8px;font-weight:700"></div>
 </div>
-
 <div class="card"><h3>➕ Notun Bus Add Koro</h3>
 <label>Kotha theke</label><select id="oFrom">
 <option>Kathmandu</option><option>Bardhaman</option><option>Ghatal</option><option>Panskura</option></select>
@@ -61,13 +72,26 @@ input,select{width:100%;padding:14px;margin:5px 0 12px;border:1px solid #DCE8DF;
 <label>Time</label><input type="time" id="oTime" value="20:00">
 <button class="btn" id="addBtn" onclick="addTrip()">✅ Bus Add Koro</button></div>
 
-<div class="card"><h3>🚌 Amar Bus Gulo</h3><div id="ownerTrips">Loading...</div></div>
+<div class="card"><h3>🚌 Amar Bus Gulo</h3>
+<div class="switch">
+<button id="swToKtm" class="on" onclick="setSide('toKtm')">Ghatal →<br>Kathmandu</button>
+<button id="swFromKtm" onclick="setSide('fromKtm')">Kathmandu →<br>Ghatal</button>
+</div>
+<div id="ownerTrips">Loading...</div></div>
 <div class="card"><button class="btn btn2" onclick="logout()">Beriye Jao</button></div>
 </section>
 
 <section id="p3" class="page">
 <div class="head"><h1>Passenger List</h1><p id="adminDate"></p></div>
 <div class="card" id="adminList"></div>
+<div class="card"><button class="btn btn2" onclick="go(2)">← Piche</button></div>
+</section>
+
+<section id="p4" class="page">
+<div class="head"><h1 id="seatTitle">Seat</h1><p id="seatInfo"></p></div>
+<div class="legend"><span><i class="dot" style="background:#fff;border:2px solid #00A86B"></i>Khali</span>
+<span><i class="dot" style="background:#D9DEDB"></i>Book hoyeche</span></div>
+<div id="seatArea"></div>
 <div class="card"><button class="btn btn2" onclick="go(2)">← Piche</button></div>
 </section>
 </div>
@@ -82,8 +106,8 @@ databaseURL:"https://bus-ticket-63bd0-default-rtdb.asia-southeast1.firebasedatab
 projectId:"bus-ticket-63bd0",storageBucket:"bus-ticket-63bd0.firebasestorage.app",
 messagingSenderId:"761983055213",appId:"1:761983055213:web:162d663d44d8d7255a9664"};
 const db=getFirestore(initializeApp(firebaseConfig));
-let $=id=>document.getElementById(id),trips=[],bookings=[],owner=null;
-$('oDate').value=new Date().toISOString().slice(0,10);
+let $=id=>document.getElementById(id),trips=[],bookings=[],owner=null,side='toKtm',seatTrip=null;
+$('oDate').value=localStorage.getItem('lastDate')||new Date().toISOString().slice(0,10);
 
 const EN_MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const EN_DAY=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
@@ -106,17 +130,24 @@ function dateLines(ds){let d=new Date(ds+'T00:00:00');
 function showOwnerDate(){if(!$('oDate').value)return;
   let x=dateLines($('oDate').value);
   $('ownerDateShow').innerHTML='<div class="bigdate">'+x.big+'</div><div class="bangladate">'+x.sub+'</div>'}
-$('oDate').addEventListener('change',showOwnerDate);showOwnerDate();
+$('oDate').addEventListener('change',async()=>{showOwnerDate();
+  localStorage.setItem('lastDate',$('oDate').value);
+  if(owner){owner.lastDate=$('oDate').value;
+    try{await updateDoc(doc(db,'owners',owner.id),{lastDate:owner.lastDate})}catch(e){}}});
+showOwnerDate();
 
 window.go=n=>{document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
 $('p'+n).classList.add('on');window.scrollTo(0,0)};
+window.setSide=s=>{side=s;
+  $('swToKtm').classList.toggle('on',s==='toKtm');
+  $('swFromKtm').classList.toggle('on',s==='fromKtm');draw()};
 window.register=async()=>{
   if(!$('rTravels').value||$('rPhone').value.length<10||$('rWa').value.length<11||$('rPin').value.length<4)
     return alert('Sob gulo thik kore bharo');
   let snap=await getDocs(query(collection(db,'owners'),where('phone','==',$('rPhone').value)));
   if(!snap.empty)return alert('Ei number e agei account ache, upore dhuko');
   let data={travels:$('rTravels').value,phone:$('rPhone').value,wa:$('rWa').value,
-    pin:$('rPin').value,lower:3500,single:4000,double:8000};
+    pin:$('rPin').value,lower:3500,single:4000,double:8000,lastDate:$('oDate').value};
   let ref=await addDoc(collection(db,'owners'),data);
   owner={id:ref.id,...data};start()};
 window.login=async()=>{
@@ -128,7 +159,9 @@ window.login=async()=>{
   start()};
 function start(){$('ownerTitle').textContent='🏢 '+owner.travels;
   $('oLower').value=owner.lower;$('oSingle').value=owner.single;$('oDouble').value=owner.double;
-  showRate();go(2);draw()}
+  if(owner.lastDate){$('oDate').value=owner.lastDate;
+    localStorage.setItem('lastDate',owner.lastDate)}
+  showOwnerDate();showRate();go(2);draw()}
 function showRate(){$('rateShow').textContent=
   `Fix Rate: Niche ₹${owner.lower} | Single ₹${owner.single} | Double ₹${owner.double}`}
 window.toggleRate=()=>{let b=$('rateBox');
@@ -138,28 +171,51 @@ window.saveRate=async()=>{
   await updateDoc(doc(db,'owners',owner.id),
     {lower:owner.lower,single:owner.single,double:owner.double});
   $('rateBox').style.display='none';showRate();
-  alert('Rate fix hoye geche ✅ Ebar theke notun bus e ei rate-i lagbe')};
+  alert('Rate fix hoye geche ✅')};
 window.logout=()=>{owner=null;go(1)};
 onSnapshot(query(collection(db,'trips'),orderBy('date')),snap=>{
-  trips=[];snap.forEach(d=>trips.push({id:d.id,...d.data()}));draw()});
+  trips=[];snap.forEach(d=>trips.push({id:d.id,...d.data()}));draw();
+  if(seatTrip)drawSeats()});
 onSnapshot(collection(db,'bookings'),snap=>{
-  bookings=[];snap.forEach(d=>bookings.push({id:d.id,...d.data()}));draw()});
+  bookings=[];snap.forEach(d=>bookings.push({id:d.id,...d.data()}));draw();
+  if(seatTrip)drawSeats()});
 function stats(id){let b=bookings.filter(x=>x.tripId===id);
   return {people:b.reduce((a,x)=>a+x.seats.length,0),
           advance:b.reduce((a,x)=>a+(x.advance||0),0),list:b}}
 function draw(){if(!owner)return;
   let today=new Date().toISOString().slice(0,10);
-  let list=trips.filter(t=>t.ownerId===owner.id&&t.date>=today);
+  let list=trips.filter(t=>t.ownerId===owner.id&&t.date>=today&&
+    (side==='toKtm'?t.to==='Kathmandu':t.from==='Kathmandu'));
   $('ownerTrips').innerHTML=list.length?list.map(t=>{let s=stats(t.id),x=dateLines(t.date);
-    return `<div class="trip"><b>${t.from} → ${t.to}</b>
+    return `<div class="trip" onclick="openSeats('${t.id}')"><b>${t.from} → ${t.to}</b>
     <div class="bigdate">📅 ${x.big}</div>
     <div class="bangladate">${x.sub}</div>
     🕗 Time: ${t.time}<br>
     Rate: Niche ₹${t.lower} | Single ₹${t.single} | Double ₹${t.double}<br>
     👥 <b>${s.people} jon</b> jacche | Advance: <b>₹${s.advance}</b><br>
-    <button class="btn btn2 small" onclick="passengers('${t.id}')">👥 Ke Ke Jacche</button>
-    <button class="btn btnRed small" onclick="deleteTrip('${t.id}')">🗑️ Muche Dao</button></div>`}).join('')
-   :'Kono bus nei, upore add koro'}
+    <b>Seat dekhte box e tipo 👆</b><br>
+    <button class="btn btn2 small" onclick="event.stopPropagation();passengers('${t.id}')">👥 Ke Ke Jacche</button>
+    <button class="btn btnRed small" onclick="event.stopPropagation();deleteTrip('${t.id}')">🗑️ Muche Dao</button></div>`}).join('')
+   :'Ei dike kono bus nei'}
+window.openSeats=id=>{seatTrip=trips.find(t=>t.id===id);drawSeats();go(4)};
+function drawSeats(){if(!seatTrip)return;let t=seatTrip,x=dateLines(t.date);
+  $('seatTitle').textContent=`${t.from} → ${t.to}`;
+  let booked={};bookings.filter(b=>b.tripId===t.id)
+    .forEach(b=>b.seats.forEach(s=>booked[s]=b.name));
+  let sold=Object.keys(booked).length;
+  $('seatInfo').innerHTML=`<b>${x.big}</b><br>${x.sub}<br>Time: ${t.time} | Book: ${sold} ta | Khali: ${30-sold} ta`;
+  let btn=(name,price,cls='')=>`<div class="seat ${cls} ${booked[name]?'sold':''}">
+    ${name}<br>₹${price}${booked[name]?'<br>'+booked[name]:''}</div>`;
+  let h='<div class="bus"><div class="driver">🧑‍✈️</div><h3>Nicher Seat</h3><div class="grid">';
+  for(let r=1;r<=4;r++){h+=btn('L'+(r*2-1),t.lower)+btn('L'+(r*2),t.lower)
+    +'<div class="aisle">|</div>'+btn('L'+(r*2+7),t.lower)+btn('L'+(r*2+8),t.lower)}
+  h+='</div></div><div class="bus"><h3>Uporer Single</h3><div class="grid">';
+  for(let r=1;r<=3;r++){h+=btn('S'+(r*2-1),t.single,'sleeper wide')
+    +'<div class="aisle">|</div>'+btn('S'+(r*2),t.single,'sleeper wide2')}
+  h+='</div><h3>Uporer Double</h3><div class="grid">';
+  for(let r=1;r<=4;r++){h+=btn('D'+(r*2-1),t.double,'sleeper wide')
+    +'<div class="aisle">|</div>'+btn('D'+(r*2),t.double,'sleeper wide2')}
+  h+='</div></div>';$('seatArea').innerHTML=h}
 window.addTrip=async()=>{
   if($('oFrom').value===$('oTo').value)return alert('Utha ar nama ek hobe na');
   if(!$('oDate').value)return alert('Date dao');
@@ -169,6 +225,8 @@ window.addTrip=async()=>{
       phone:owner.wa,from:$('oFrom').value,to:$('oTo').value,
       date:$('oDate').value,time:$('oTime').value,
       lower:owner.lower,single:owner.single,double:owner.double});
+    owner.lastDate=$('oDate').value;localStorage.setItem('lastDate',owner.lastDate);
+    await updateDoc(doc(db,'owners',owner.id),{lastDate:owner.lastDate});
     alert('Bus add hoye geche ✅');
   }catch(e){alert('Holo na: '+e.message)}
   $('addBtn').disabled=false;$('addBtn').textContent='✅ Bus Add Koro'};

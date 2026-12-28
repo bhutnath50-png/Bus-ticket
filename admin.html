@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#123">
+<link rel="icon" href="icon.svg">
+<title>Bus Admin 👑</title>
+<style>
+*{box-sizing:border-box;font-family:system-ui}
+body{margin:0;background:#EEF2F6;color:#123}
+.phone{max-width:430px;margin:auto;background:#fff;min-height:100vh;padding-bottom:40px}
+.page{display:none}.page.on{display:block}
+.head{background:linear-gradient(135deg,#000,#123);color:#fff;padding:22px 18px;border-radius:0 0 26px 26px}
+.head h1{margin:0;font-size:26px}.head p{margin:5px 0 0;opacity:.9;line-height:1.5}
+.card{background:#fff;margin:14px;padding:16px;border-radius:18px;box-shadow:0 4px 18px #0002}
+label{font-size:13px;color:#678;font-weight:700}
+input,select{width:100%;padding:14px;margin:5px 0 12px;border:1px solid #DCE8DF;border-radius:12px;font-size:16px;background:#fff}
+.btn{width:100%;padding:15px;border:0;border-radius:14px;background:#123;color:#fff;font-size:17px;font-weight:800;cursor:pointer;margin:4px 0}
+.btn2{background:#fff;color:#123;border:2px solid #123}
+.pinInput{font-size:28px;text-align:center;letter-spacing:8px;padding:18px}
+.switch{display:flex;gap:8px;margin:10px 0}
+.switch button{flex:1;padding:13px 4px;border-radius:14px;border:2px solid #123;background:#fff;color:#123;font-weight:900;font-size:15px;cursor:pointer}
+.switch button.on{background:#123;color:#fff}
+.trip{border:3px solid;border-radius:16px;padding:0;margin:10px 0;cursor:pointer;overflow:hidden}
+.tripHead{color:#fff;padding:12px;font-size:23px;font-weight:900;line-height:1.25}
+.tripBody{padding:11px;line-height:1.6}
+.bigdate{font-size:21px;font-weight:900;color:#123;margin:4px 0 2px;line-height:1.3}
+.bangladate{font-size:20px;font-weight:900;color:#123;line-height:1.4;margin-bottom:4px}
+.statGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.stat{background:#EEF2F6;border-radius:16px;padding:16px;text-align:center}
+.stat b{display:block;font-size:27px;color:#123}
+.stat span{font-size:13px;color:#678;font-weight:700}
+.stat.gold{background:#FFF6DE}.stat.gold b{color:#9A6B00}
+.booking{border:1px solid #DCE8DF;border-radius:14px;padding:13px;margin:10px 0;line-height:1.7;font-size:15px}
+.saveRow{display:flex;align-items:center;justify-content:space-between;background:#EEF2F6;
+border-radius:14px;padding:13px;margin:6px 0 12px;font-weight:800}
+.saveRow small{display:block;color:#678;font-weight:600;margin-top:2px}
+.toggle{width:62px;height:34px;border-radius:999px;background:#CBD8CF;border:0;cursor:pointer;position:relative;flex:none}
+.toggle:after{content:'';position:absolute;left:4px;top:4px;width:26px;height:26px;border-radius:50%;background:#fff;transition:.2s}
+.toggle.on{background:#123}.toggle.on:after{left:32px}
+</style></head><body>
+<div class="phone">
+
+<section id="p1" class="page on">
+<div class="head"><h1>👑 Bus Admin</h1><p>Sob travels er hisab ek jaygay</p></div>
+<div class="card"><h3>Admin PIN dao</h3>
+<input id="aPin" class="pinInput" type="password" inputmode="numeric" placeholder="••••">
+<div class="saveRow">
+<div>💾 Auto Save<small>On thakle app khullei nije dhukbe</small></div>
+<button class="toggle" id="saveToggle" onclick="toggleSave()"></button>
+</div>
+<button class="btn" onclick="login()">Dhuko →</button></div>
+</section>
+
+<section id="p2" class="page">
+<div class="head"><h1>👑 Admin Dashboard</h1><p>Date onujayi sob travels er bus</p></div>
+<div class="card">
+<label>Kon date er hisab</label>
+<input type="date" id="aDate">
+<div id="aDateShow"></div>
+<div class="switch">
+<button id="swAll" class="on" onclick="setSide('all')">Sob Bus</button>
+<button id="swToNepal" onclick="setSide('toNepal')">🇮🇳 → 🇳🇵</button>
+<button id="swToIndia" onclick="setSide('toIndia')">🇳🇵 → 🇮🇳</button>
+</div>
+<div class="statGrid" id="aStats"></div>
+</div>
+<div class="card"><h3>🚌 Oi Date er Bus Gulo</h3><div id="aList">Loading...</div></div>
+<div class="card"><button class="btn btn2" onclick="logout()">Beriye Jao</button></div>
+</section>
+
+<section id="p3" class="page">
+<div class="head"><h1>👥 Customer List</h1><p id="cInfo"></p></div>
+<div class="card"><div class="statGrid" id="cStats"></div><div id="cList"></div>
+<button class="btn btn2" onclick="history.back()">← Piche</button></div>
+</section>
+</div>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getFirestore,collection,onSnapshot,query,orderBy}
+from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const ADMIN_PIN='2580';
+const COMMISSION=25;
+
+const firebaseConfig={apiKey:"AIzaSyA9f3TGwimkV5N7wenbDL_PX94vo2Ovb_U",
+authDomain:"bus-ticket-63bd0.firebaseapp.com",
+databaseURL:"https://bus-ticket-63bd0-default-rtdb.asia-southeast1.firebasedatabase.app",
+projectId:"bus-ticket-63bd0",storageBucket:"bus-ticket-63bd0.firebasestorage.app",
+messagingSenderId:"761983055213",appId:"1:761983055213:web:162d663d44d8d7255a9664"};
+const db=getFirestore(initializeApp(firebaseConfig));
+let $=id=>document.getElementById(id),trips=[],bookings=[],owners={},side='all',selTrip=null;
+$('aDate').value=new Date().toISOString().slice(0,10);
+
+let autoSave=localStorage.getItem('adminAutoSave')==='1';
+function drawSaveToggle(){$('saveToggle').classList.toggle('on',autoSave)}
+window.toggleSave=()=>{
+  autoSave=!autoSave;
+  localStorage.setItem('adminAutoSave',autoSave?'1':'0');
+  if(!autoSave)localStorage.removeItem('adminLogin');
+  drawSaveToggle()};
+drawSaveToggle();
+
+const INDIA=['Panskura','Daspur','Ghatal','Arambagh','Bardhaman'];
+const NEPAL=['Narayanghat','Muglin','Kathmandu'];
+let country=p=>(p==='Nepal'||NEPAL.includes(p))?'Nepal':'India';
+let flag=c=>c==='Nepal'?'🇳🇵 Nepal':'🇮🇳 India';
+let routeFlag=t=>flag(country(t.from))+' → '+flag(country(t.to));
+
+const COLORS=[
+ {main:'#007A4D',light:'#E6F5EC'},{main:'#1565C0',light:'#E3F0FC'},
+ {main:'#C62828',light:'#FDE8E8'},{main:'#6A1B9A',light:'#F3E8FA'},
+ {main:'#E65100',light:'#FFF0E2'},{main:'#00838F',light:'#E0F4F6'},
+ {main:'#AD1457',light:'#FCE4EC'},{main:'#4527A0',light:'#EAE6FA'},
+ {main:'#2E7D32',light:'#E8F5E9'},{main:'#795548',light:'#F3E9E4'}];
+let colorMap={};
+function colorOf(t){
+  let key=t.ownerId||'bus';
+  if(!(key in colorMap))colorMap[key]=COLORS[Object.keys(colorMap).length%COLORS.length];
+  return colorMap[key]}
+
+const EN_MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const EN_DAY=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const BN_DAY=['রবিবার','সোমবার','মঙ্গলবার','বুধবার','বৃহস্পতিবার','শুক্রবার','শনিবার'];
+const BN_MON=['বৈশাখ','জ্যৈষ্ঠ','আষাঢ়','শ্রাবণ','ভাদ্র','আশ্বিন','কার্তিক','অগ্রহায়ণ','পৌষ','মাঘ','ফাল্গুন','চৈত্র'];
+const BN_NUM='০১২৩৪৫৬৭৮৯';
+let toBn=n=>String(n).replace(/\d/g,d=>BN_NUM[d]);
+function banglaDate(d){
+  let starts=[[0,15,9],[1,14,10],[2,15,11],[3,14,0],[4,15,1],[5,15,2],
+              [6,16,3],[7,16,4],[8,16,5],[9,17,6],[10,16,7],[11,16,8]];
+  let y=d.getFullYear(),m=d.getMonth(),day=d.getDate(),idx=8,start=new Date(y-1,11,16);
+  for(let yy of [y-1,y])for(let s of starts){
+    let dt=new Date(yy,s[0],s[1]);
+    if(d>=dt&&dt>=start){idx=s[2];start=dt}}
+  let bDay=Math.floor((d-start)/86400000)+1;
+  let bYear=(m>3||(m===3&&day>=14))?y-593:y-594;
+  return toBn(bDay)+' '+BN_MON[idx]+' '+toBn(bYear)}
+function dateLines(ds){let d=new Date(ds+'T00:00:00');
+  return {big:d.getDate()+' '+EN_MON[d.getMonth()]+' '+d.getFullYear()+', '+EN_DAY[d.getDay()],
+    sub:'বাংলা: '+banglaDate(d)+', '+BN_DAY[d.getDay()]}}
+function showDate(){
+  if(!$('aDate').value)return;
+  let x=dateLines($('aDate').value);
+  $('aDateShow').innerHTML='<div class="bigdate">'+x.big+'</div><div class="bangladate">'+x.sub+'</div>'}
+$('aDate').addEventListener('change',()=>{showDate();draw()});
+showDate();
+
+let currentPage=1;
+history.replaceState({page:1},'');
+window.go=(n,fromBack,replace)=>{
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
+  $('p'+n).classList.add('on');window.scrollTo(0,0);
+  if(replace)history.replaceState({page:n},'');
+  else if(!fromBack&&n!==currentPage)history.pushState({page:n},'');
+  currentPage=n};
+window.onpopstate=e=>{
+  if(currentPage===2||currentPage===1)return;
+  go(e.state&&e.state.page?e.state.page:2,true)};
+
+window.login=()=>{
+  if($('aPin').value!==ADMIN_PIN)return alert('Admin PIN bhul ❌');
+  if(autoSave)localStorage.setItem('adminLogin','1');
+  go(2,false,true);draw()};
+window.logout=()=>{
+  localStorage.removeItem('adminLogin');
+  $('aPin').value='';go(1,false,true)};
+window.setSide=s=>{side=s;
+  $('swAll').classList.toggle('on',s==='all');
+  $('swToNepal').classList.toggle('on',s==='toNepal');
+  $('swToIndia').classList.toggle('on',s==='toIndia');
+  draw()};
+
+onSnapshot(collection(db,'owners'),snap=>{
+  owners={};snap.forEach(d=>owners[d.id]={id:d.id,...d.data()});draw()});
+onSnapshot(query(collection(db,'trips'),orderBy('date')),snap=>{
+  trips=[];snap.forEach(d=>trips.push({id:d.id,...d.data()}));
+  colorMap={};
+  [...trips].filter(t=>owners[t.ownerId])
+    .sort((a,b)=>(owners[a.ownerId].travels||'').localeCompare(owners[b.ownerId].travels||''))
+    .forEach(t=>colorOf(t));
+  draw();if(selTrip)drawCustomers()});
+onSnapshot(collection(db,'bookings'),snap=>{
+  bookings=[];snap.forEach(d=>bookings.push({id:d.id,...d.data()}));
+  draw();if(selTrip)drawCustomers()});
+
+function stats(id){let b=bookings.filter(x=>x.tripId===id);
+  let total=b.reduce((a,x)=>a+(x.total||0),0);
+  let advance=b.reduce((a,x)=>a+(x.advance||0),0);
+  let seats=b.reduce((a,x)=>a+x.seats.length,0);
+  return {seats,total,advance,due:total-advance,
+          commission:seats*COMMISSION,list:b}}
+function draw(){
+  let date=$('aDate').value;
+  let list=trips.filter(t=>owners[t.ownerId]&&t.date===date&&
+    (side==='all'||(side==='toNepal'?country(t.to)==='Nepal':country(t.to)==='India')))
+    .sort((a,b)=>(owners[a.ownerId].travels||'').localeCompare(owners[b.ownerId].travels||'')||
+      a.time.localeCompare(b.time));
+  let all=list.map(t=>stats(t.id));
+  let seats=all.reduce((a,s)=>a+s.seats,0);
+  let commission=seats*COMMISSION;
+  let travelsCount=new Set(list.map(t=>t.ownerId)).size;
+  $('aStats').innerHTML=`
+    <div class="stat"><b>${list.length} ta</b><span>Mot bus</span></div>
+    <div class="stat"><b>${travelsCount} ta</b><span>Travels</span></div>
+    <div class="stat"><b>${seats} ta</b><span>Seat book</span></div>
+    <div class="stat gold"><b>₹${commission}</b><span>Mot commission<br>seat pichu ₹${COMMISSION}</span></div>
+    <div class="stat"><b>₹${all.reduce((a,s)=>a+s.total,0)}</b><span>Mot taka</span></div>
+    <div class="stat"><b>₹${all.reduce((a,s)=>a+s.advance,0)}</b><span>Advance eseche</span></div>`;
+  $('aList').innerHTML=list.length?list.map(t=>{
+    let s=stats(t.id),c=colorOf(t),o=owners[t.ownerId];
+    return `<div class="trip" style="border-color:${c.main};background:${c.light}"
+      onclick="openTrip('${t.id}')">
+    <div class="tripHead" style="background:${c.main}">🏢 ${o.travels}</div>
+    <div class="tripBody">
+    <b style="font-size:17px">${routeFlag(t)}</b> | 🕗 ${t.time}<br>
+    📱 Malik: ${o.phone}<br>
+    👥 <b>${s.seats} jon</b> | Khali: ${30-s.seats} ta<br>
+    💰 Mot ₹${s.total} | Advance ₹${s.advance} | Baki ₹${s.due}<br>
+    ⭐ <b>Commission: ${s.seats} × ₹${COMMISSION} = ₹${s.commission}</b><br>
+    <b>Customer dekhte tipo 👆</b></div></div>`}).join('')
+   :'Ei date e kono bus nei'}
+window.openTrip=id=>{selTrip=trips.find(t=>t.id===id);drawCustomers();go(3)};
+function drawCustomers(){
+  let t=selTrip,s=stats(t.id),x=dateLines(t.date),o=owners[t.ownerId]||{};
+  $('cInfo').innerHTML=`🏢 ${o.travels||t.travels||''}<br>${routeFlag(t)}<br><b>${x.big}</b><br>${x.sub}<br>Time: ${t.time}`;
+  $('cStats').innerHTML=`
+    <div class="stat"><b>${s.seats} jon</b><span>Koto lok</span></div>
+    <div class="stat gold"><b>₹${s.commission}</b><span>Commission</span></div>
+    <div class="stat"><b>₹${s.total}</b><span>Mot taka</span></div>
+    <div class="stat"><b>₹${s.due}</b><span>Baki</span></div>`;
+  $('cList').innerHTML=s.list.length?s.list.map((b,i)=>
+    `<div class="booking"><b>${i+1}. ${b.name}</b><br>
+    📱 Phone: ${b.phone}<br>
+    💺 Seat: <b>${b.seats.join(', ')}</b><br>
+    ⬆️ Uthbe: <b>${b.board||country(t.from)}</b> | ⬇️ Nambe: <b>${b.drop||country(t.to)}</b><br>
+    Mot ₹${b.total||0} | Advance ₹${b.advance||0} | Baki ₹${(b.total||0)-(b.advance||0)}</div>`).join('')
+   :'Ekhono keu book koreni'}
+
+if(autoSave&&localStorage.getItem('adminLogin')==='1'){
+  go(2,false,true)}
+</script></body></html>

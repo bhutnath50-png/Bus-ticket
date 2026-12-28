@@ -36,7 +36,7 @@ background:#fff;border-top:1px solid #DCE8DF;display:none;z-index:100;padding:8p
 color:#678;font-weight:900;font-size:16px;cursor:pointer}
 .bottomNav button.on{background:#00A86B;color:#fff}
 .switch{display:flex;gap:8px;margin:10px 0}
-.switch button{flex:1;padding:14px 6px;border-radius:14px;border:2px solid #00A86B;background:#fff;color:#007A4D;font-weight:900;font-size:15px;cursor:pointer}
+.switch button{flex:1;padding:16px 6px;border-radius:14px;border:2px solid #00A86B;background:#fff;color:#007A4D;font-weight:900;font-size:17px;cursor:pointer}
 .switch button.on{background:#00A86B;color:#fff}
 .legend{display:flex;gap:14px;justify-content:center;font-size:13px;margin:12px;flex-wrap:wrap}
 .dot{width:16px;height:16px;border-radius:5px;display:inline-block;vertical-align:-3px;margin-right:4px}
@@ -89,9 +89,9 @@ color:#678;font-weight:900;font-size:16px;cursor:pointer}
 </div>
 <div class="card"><h3>➕ Notun Bus Add Koro</h3>
 <label>Kotha theke</label><select id="oFrom">
-<option>Kathmandu</option><option>Bardhaman</option><option>Ghatal</option><option>Panskura</option></select>
+<option value="Nepal">🇳🇵 Nepal</option><option value="India">🇮🇳 India</option></select>
 <label>Kothay</label><select id="oTo">
-<option>Panskura</option><option>Ghatal</option><option>Bardhaman</option><option>Kathmandu</option></select>
+<option value="India">🇮🇳 India</option><option value="Nepal">🇳🇵 Nepal</option></select>
 <label>Date</label><input type="date" id="oDate">
 <div id="ownerDateShow"></div>
 <label>Time</label><input type="time" id="oTime" value="20:00">
@@ -99,8 +99,8 @@ color:#678;font-weight:900;font-size:16px;cursor:pointer}
 </div>
 <div class="card"><h3>🚌 Amar Bus Gulo</h3>
 <div class="switch">
-<button id="swToKtm" class="on" onclick="setSide('toKtm')">Ghatal →<br>Kathmandu</button>
-<button id="swFromKtm" onclick="setSide('fromKtm')">Kathmandu →<br>Ghatal</button>
+<button id="swToNepal" class="on" onclick="setSide('toNepal')">🇮🇳 India →<br>🇳🇵 Nepal</button>
+<button id="swToIndia" onclick="setSide('toIndia')">🇳🇵 Nepal →<br>🇮🇳 India</button>
 </div>
 <div id="ownerTrips">Loading...</div></div>
 <div class="card"><button class="btn btn2" onclick="logout()">Beriye Jao</button></div>
@@ -201,8 +201,12 @@ databaseURL:"https://bus-ticket-63bd0-default-rtdb.asia-southeast1.firebasedatab
 projectId:"bus-ticket-63bd0",storageBucket:"bus-ticket-63bd0.firebasestorage.app",
 messagingSenderId:"761983055213",appId:"1:761983055213:web:162d663d44d8d7255a9664"};
 const db=getFirestore(initializeApp(firebaseConfig));
-let $=id=>document.getElementById(id),trips=[],bookings=[],owner=null,side='toKtm',seatTrip=null,bookSeatName=null,cancelSeatName=null;
+let $=id=>document.getElementById(id),trips=[],bookings=[],owner=null,side='toNepal',seatTrip=null,bookSeatName=null,cancelSeatName=null;
 $('oDate').value=localStorage.getItem('lastDate')||new Date().toISOString().slice(0,10);
+let country=p=>(p==='Nepal'||p==='Kathmandu')?'Nepal':'India';
+let route=t=>country(t.from)+' → '+country(t.to);
+let flag=c=>c==='Nepal'?'🇳🇵 Nepal':'🇮🇳 India';
+let routeFlag=t=>flag(country(t.from))+' → '+flag(country(t.to));
 
 const EN_MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const EN_DAY=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
@@ -254,8 +258,8 @@ window.toggleAdd=()=>{let p=$('addPanel'),open=p.style.display!=='block';
   if(open){p.scrollIntoView({behavior:'smooth'})}
   else{window.scrollTo({top:0,behavior:'smooth'})}};
 window.setSide=s=>{side=s;
-  $('swToKtm').classList.toggle('on',s==='toKtm');
-  $('swFromKtm').classList.toggle('on',s==='fromKtm');draw()};
+  $('swToNepal').classList.toggle('on',s==='toNepal');
+  $('swToIndia').classList.toggle('on',s==='toIndia');draw()};
 window.register=async()=>{
   if(!$('rTravels').value||$('rPhone').value.length<10||$('rWa').value.length<11||$('rPin').value.length<4)
     return alert('Sob gulo thik kore bharo');
@@ -304,9 +308,9 @@ function stats(id){let b=bookings.filter(x=>x.tripId===id);
 function draw(){if(!owner)return;
   let today=new Date().toISOString().slice(0,10);
   let list=trips.filter(t=>t.ownerId===owner.id&&t.date>=today&&
-    (side==='toKtm'?t.to==='Kathmandu':t.from==='Kathmandu'));
+    (side==='toNepal'?country(t.to)==='Nepal':country(t.to)==='India'));
   $('ownerTrips').innerHTML=list.length?list.map(t=>{let s=stats(t.id),x=dateLines(t.date);
-    return `<div class="trip" onclick="openSeats('${t.id}')"><b>${t.from} → ${t.to}</b>
+    return `<div class="trip" onclick="openSeats('${t.id}')"><b>${routeFlag(t)}</b>
     <div class="bigdate">📅 ${x.big}</div>
     <div class="bangladate">${x.sub}</div>
     🕗 Time: ${t.time}<br>
@@ -317,7 +321,8 @@ function draw(){if(!owner)return;
     <button class="btn btnRed2 small" onclick="event.stopPropagation();deleteTrip('${t.id}')">🗑️ Muche Dao</button></div>`}).join('')
    :'Ei dike kono bus nei'}
 function drawDash(){if(!owner)return;
-  let list=trips.filter(t=>t.ownerId===owner.id)
+  let today=new Date().toISOString().slice(0,10);
+  let list=trips.filter(t=>t.ownerId===owner.id&&t.date>=today)
     .sort((a,b)=>a.date.localeCompare(b.date)||a.time.localeCompare(b.time));
   if(!list.length){$('dashList').innerHTML='Kono bus nei';return}
   let h='',lastDate='';
@@ -325,7 +330,7 @@ function drawDash(){if(!owner)return;
     if(t.date!==lastDate){lastDate=t.date;
       h+=`<div class="bigdate">📅 ${x.big}</div><div class="bangladate">${x.sub}</div>`}
     h+=`<div class="trip" onclick="dashDetail('${t.id}')">
-    <b>${t.from} → ${t.to}</b> | 🕗 ${t.time}<br>
+    <b>${routeFlag(t)}</b> | 🕗 ${t.time}<br>
     👥 ${s.people} jon | Mot ₹${s.total}<br>
     Advance ₹${s.advance} | <b>Baki ₹${s.due}</b><br>
     <b>Hisab dekhte tipo 👆</b></div>`});
@@ -333,7 +338,7 @@ function drawDash(){if(!owner)return;
 window.dashDetail=id=>{
   seatTrip=trips.find(t=>t.id===id);
   let t=seatTrip,s=stats(id),x=dateLines(t.date);
-  $('dashInfo').innerHTML=`${t.travels||''}<br>${t.from} → ${t.to}<br><b>${x.big}</b><br>${x.sub}<br>Time: ${t.time}`;
+  $('dashInfo').innerHTML=`${t.travels||''}<br>${routeFlag(t)}<br><b>${x.big}</b><br>${x.sub}<br>Time: ${t.time}`;
   $('dashStats').innerHTML=`
     <div class="stat"><b>${s.people} jon</b><span>Koto lok jacche</span></div>
     <div class="stat"><b>${30-s.people} ta</b><span>Seat khali</span></div>
@@ -346,7 +351,7 @@ window.dashDetail=id=>{
     `<div class="booking"><b>${i+1}. ${b.name}</b><br>
     📱 Phone: ${b.phone}<br>
     💺 Seat: <b>${b.seats.join(', ')}</b><br>
-    ⬆️ Uthbe: <b>${b.board||t.from}</b> | ⬇️ Nambe: <b>${b.drop||t.to}</b><br>
+    ⬆️ Uthbe: <b>${b.board||country(t.from)}</b> | ⬇️ Nambe: <b>${b.drop||country(t.to)}</b><br>
     Mot ₹${b.total||0} | Advance ₹${b.advance||0} | <b>Baki ₹${(b.total||0)-(b.advance||0)}</b></div>`).join('')
    :'Karor baki nei ✅';
   go(8)};
@@ -355,10 +360,11 @@ function priceOf(t,s){return s[0]==='L'?t.lower:s[0]==='S'?t.single:t.double}
 window.bookSeat=name=>{
   bookSeatName=name;
   let t=seatTrip,x=dateLines(t.date);
-  $('bookInfo').innerHTML=`${t.travels||''}<br>${t.from} → ${t.to}<br><b>${x.big}</b><br>${x.sub}<br>Time: ${t.time} | Seat: <b>${name}</b>`;
+  $('bookInfo').innerHTML=`${t.travels||''}<br>${routeFlag(t)}<br><b>${x.big}</b><br>${x.sub}<br>Time: ${t.time} | Seat: <b>${name}</b>`;
   $('bookTotal').textContent='Mot: ₹'+priceOf(t,name);
   $('bName').value='';$('bPhone').value='';$('bAdvance').value=1000;
-  $('bBoard').value=t.from;$('bDrop').value=t.to;
+  $('bBoard').value=country(t.from)==='Nepal'?'Kathmandu':'Ghatal';
+  $('bDrop').value=country(t.to)==='Nepal'?'Kathmandu':'Ghatal';
   go(5)};
 window.confirmBooking=async()=>{
   let t=seatTrip,name=bookSeatName,total=priceOf(t,name),x=dateLines(t.date);
@@ -368,8 +374,8 @@ window.confirmBooking=async()=>{
   if(phone.length<10)return alert('Thik WhatsApp number dao');
   if(board===drop)return alert('Utha ar nama ek hobe na');
   let advance=+$('bAdvance').value||0;
-  let ticket=`🎫 Tomar Bus Ticket\nTravels: ${t.travels||''}\n${t.from} → ${t.to}\nDate: ${x.big}\n${x.sub}\nTime: ${t.time}\nSeat: ${name}\nNaam: ${custName}\nUthbe: ${board}\nNambe: ${drop}\nMot: ₹${total}\nAdvance: ₹${advance}\nBaki: ₹${total-advance}`;
-  let msg=`🚌 Booking (Malik theke)\nTravels: ${t.travels||''}\n${t.from} → ${t.to}\nDate: ${x.big}\n${x.sub}\nTime: ${t.time}\nSeat: ${name}\nNaam: ${custName}\nMobile: ${phone}\nUthbe: ${board}\nNambe: ${drop}\nMot: ₹${total}\nAdvance: ₹${advance}\nBaki: ₹${total-advance}`;
+  let ticket=`🎫 Tomar Bus Ticket\nTravels: ${t.travels||''}\n${route(t)}\nDate: ${x.big}\n${x.sub}\nTime: ${t.time}\nSeat: ${name}\nNaam: ${custName}\nUthbe: ${board}\nNambe: ${drop}\nMot: ₹${total}\nAdvance: ₹${advance}\nBaki: ₹${total-advance}`;
+  let msg=`🚌 Booking (Malik theke)\nTravels: ${t.travels||''}\n${route(t)}\nDate: ${x.big}\n${x.sub}\nTime: ${t.time}\nSeat: ${name}\nNaam: ${custName}\nMobile: ${phone}\nUthbe: ${board}\nNambe: ${drop}\nMot: ₹${total}\nAdvance: ₹${advance}\nBaki: ₹${total-advance}`;
   $('confirmBtn').disabled=true;$('confirmBtn').textContent='⏳ Booking hocche...';
   try{
     await addDoc(collection(db,'bookings'),{tripId:t.id,seats:[name],
@@ -385,7 +391,7 @@ window.cancelSeat=name=>{
   if(!b)return;
   cancelSeatName=name;
   let t=seatTrip,x=dateLines(t.date);
-  $('cancelInfo').innerHTML=`${t.from} → ${t.to}<br><b>${x.big}</b><br>${x.sub}<br>Seat: <b>${name}</b> | Naam: <b>${b.name}</b><br>Mobile: ${b.phone}<br>Uthbe: ${b.board||t.from} | Nambe: ${b.drop||t.to}`;
+  $('cancelInfo').innerHTML=`${routeFlag(t)}<br><b>${x.big}</b><br>${x.sub}<br>Seat: <b>${name}</b> | Naam: <b>${b.name}</b><br>Mobile: ${b.phone}<br>Uthbe: ${b.board||country(t.from)} | Nambe: ${b.drop||country(t.to)}`;
   $('cPin').value='';
   go(6)};
 window.confirmCancel=async()=>{
@@ -409,7 +415,7 @@ window.confirmCancel=async()=>{
   }catch(e){alert('Cancel holo na: '+e.message)}
   $('cancelBtn').disabled=false;$('cancelBtn').textContent='❌ Cancel Complete Koro'};
 function drawSeats(){if(!seatTrip)return;let t=seatTrip,x=dateLines(t.date);
-  $('seatTitle').textContent=`${t.from} → ${t.to}`;
+  $('seatTitle').textContent=routeFlag(t);
   let booked={};bookings.filter(b=>b.tripId===t.id)
     .forEach(b=>b.seats.forEach(s=>booked[s]=b.name));
   let sold=Object.keys(booked).length;
@@ -428,7 +434,7 @@ function drawSeats(){if(!seatTrip)return;let t=seatTrip,x=dateLines(t.date);
     +'<div class="aisle">|</div>'+btn('D'+(r*2),t.double,'sleeper wide2')}
   h+='</div></div>';$('seatArea').innerHTML=h}
 window.addTrip=async()=>{
-  if($('oFrom').value===$('oTo').value)return alert('Utha ar nama ek hobe na');
+  if($('oFrom').value===$('oTo').value)return alert('India theke Nepal, ba Nepal theke India hote hobe');
   if(!$('oDate').value)return alert('Date dao');
   $('addBtn').disabled=true;$('addBtn').textContent='⏳ Add hocche...';
   try{
@@ -440,23 +446,25 @@ window.addTrip=async()=>{
     await updateDoc(doc(db,'owners',owner.id),{lastDate:owner.lastDate});
     alert('Bus add hoye geche ✅');
     $('addPanel').style.display='none';$('floatBtn').textContent='➕ Notun Bus';
-    side=$('oTo').value==='Kathmandu'?'toKtm':'fromKtm';setSide(side);
+    side=$('oTo').value==='Nepal'?'toNepal':'toIndia';setSide(side);
     window.scrollTo({top:0,behavior:'smooth'});
   }catch(e){alert('Holo na: '+e.message)}
   $('addBtn').disabled=false;$('addBtn').textContent='✅ Bus Add Koro'};
 window.deleteTrip=async(id)=>{let s=stats(id);
   if(s.people&&!confirm('Ei bus e '+s.people+' jon book koreche. Tobu muchbe?'))return;
   if(!confirm('Bus ta muche debe?'))return;
-  await deleteDoc(doc(db,'trips',id))};
+  for(let b of s.list)await deleteDoc(doc(db,'bookings',b.id));
+  await deleteDoc(doc(db,'trips',id));
+  alert('Bus muche geche ✅')};
 function showCustomerList(t){
   let s=stats(t.id),x=dateLines(t.date);
-  $('adminDate').innerHTML=`${t.travels||''}<br>${t.from} → ${t.to}<br><b>${x.big}</b><br>${x.sub}<br>Time: ${t.time} | ${s.people} jon | Advance ₹${s.advance}`;
+  $('adminDate').innerHTML=`${t.travels||''}<br>${routeFlag(t)}<br><b>${x.big}</b><br>${x.sub}<br>Time: ${t.time} | ${s.people} jon | Advance ₹${s.advance}`;
   $('adminList').innerHTML=s.list.length?s.list.map((b,i)=>
     `<div class="booking"><b>${i+1}. ${b.name}</b><br>
     📱 Phone: ${b.phone}<br>
     💺 Seat: <b>${b.seats.join(', ')}</b><br>
-    ⬆️ Uthbe: <b>${b.board||t.from}</b><br>
-    ⬇️ Nambe: <b>${b.drop||t.to}</b><br>
+    ⬆️ Uthbe: <b>${b.board||country(t.from)}</b><br>
+    ⬇️ Nambe: <b>${b.drop||country(t.to)}</b><br>
     💰 Mot ₹${b.total||0} | Advance ₹${b.advance||0} | Baki ₹${(b.total||0)-(b.advance||0)}</div>`).join('')
    :'Ekhono keu book koreni';
   go(3)}

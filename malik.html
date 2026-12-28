@@ -8,7 +8,7 @@ body{margin:0;background:#EEF6F0;color:#123}
 .phone{max-width:430px;margin:auto;background:#fff;min-height:100vh;padding-bottom:110px}
 .page{display:none}.page.on{display:block}
 .head{background:linear-gradient(135deg,#123,#007A4D);color:#fff;padding:22px 18px;border-radius:0 0 26px 26px}
-.head h1{margin:0;font-size:24px}.head p{margin:5px 0 0;opacity:.9}
+.head h1{margin:0;font-size:24px}.head p{margin:5px 0 0;opacity:.9;line-height:1.5}
 .card{background:#fff;margin:14px;padding:16px;border-radius:18px;box-shadow:0 4px 18px #0002}
 label{font-size:13px;color:#678;font-weight:700}
 input,select{width:100%;padding:14px;margin:5px 0 12px;border:1px solid #DCE8DF;border-radius:12px;font-size:16px;background:#fff}
@@ -38,6 +38,8 @@ box-shadow:0 8px 24px #0005;cursor:pointer}
 .seat.sleeper{min-height:92px}
 .wide{grid-column:1/3}.wide2{grid-column:4/6}
 .aisle{text-align:center;color:#9AB;font-size:11px}
+.phoneRow{display:flex;gap:8px}.phoneRow select{width:125px}.phoneRow input{flex:1}
+.total{font-size:20px;font-weight:900;text-align:center;margin:10px}
 </style></head><body>
 <div class="phone">
 <section id="p1" class="page on">
@@ -100,6 +102,22 @@ box-shadow:0 8px 24px #0005;cursor:pointer}
 <div id="seatArea"></div>
 <div class="card"><button class="btn btn2" onclick="history.back()">← Piche</button></div>
 </section>
+
+<section id="p5" class="page">
+<div class="head"><h1>🎫 Booking Koro</h1><p id="bookInfo"></p></div>
+<div class="card">
+<label>Customer er naam</label><input id="bName" placeholder="Puro naam">
+<label>Customer er WhatsApp number</label>
+<div class="phoneRow">
+<select id="bCode"><option value="977">🇳🇵 +977</option><option value="91">🇮🇳 +91</option></select>
+<input id="bPhone" type="tel" placeholder="98XXXXXXXX">
+</div>
+<label>Advance koto nile ₹</label><input id="bAdvance" type="number" value="1000">
+<div class="total" id="bookTotal"></div>
+<button class="btn" id="confirmBtn" onclick="confirmBooking()">✅ Booking Complete + WhatsApp e Ticket Pathao</button>
+<button class="btn btn2" onclick="history.back()">← Piche</button>
+</div>
+</section>
 </div>
 
 <script type="module">
@@ -112,7 +130,7 @@ databaseURL:"https://bus-ticket-63bd0-default-rtdb.asia-southeast1.firebasedatab
 projectId:"bus-ticket-63bd0",storageBucket:"bus-ticket-63bd0.firebasestorage.app",
 messagingSenderId:"761983055213",appId:"1:761983055213:web:162d663d44d8d7255a9664"};
 const db=getFirestore(initializeApp(firebaseConfig));
-let $=id=>document.getElementById(id),trips=[],bookings=[],owner=null,side='toKtm',seatTrip=null;
+let $=id=>document.getElementById(id),trips=[],bookings=[],owner=null,side='toKtm',seatTrip=null,bookSeatName=null;
 $('oDate').value=localStorage.getItem('lastDate')||new Date().toISOString().slice(0,10);
 
 const EN_MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -223,23 +241,31 @@ function draw(){if(!owner)return;
    :'Ei dike kono bus nei'}
 window.openSeats=id=>{seatTrip=trips.find(t=>t.id===id);drawSeats();go(4)};
 function priceOf(t,s){return s[0]==='L'?t.lower:s[0]==='S'?t.single:t.double}
-window.bookSeat=async(name)=>{
-  let t=seatTrip,total=priceOf(t,name),x=dateLines(t.date);
-  if(!confirm(name+' seat ta book korbe?\n'+t.from+' → '+t.to+'\n'+x.big+'\nRate ₹'+total))return;
-  let custName=prompt('Customer er naam dao');
-  if(!custName)return;
-  let phone=prompt('Customer er mobile number dao');
-  if(phone===null)return;
-  if(phone.length<10)return alert('Thik mobile number dao');
-  let advText=prompt('Advance koto nile ₹','1000');
-  if(advText===null)return;
-  let advance=+advText||0;
+window.bookSeat=name=>{
+  bookSeatName=name;
+  let t=seatTrip,x=dateLines(t.date);
+  $('bookInfo').innerHTML=`${t.travels||''}<br>${t.from} → ${t.to}<br><b>${x.big}</b><br>${x.sub}<br>Time: ${t.time} | Seat: <b>${name}</b>`;
+  $('bookTotal').textContent='Mot: ₹'+priceOf(t,name);
+  $('bName').value='';$('bPhone').value='';$('bAdvance').value=1000;
+  go(5)};
+window.confirmBooking=async()=>{
+  let t=seatTrip,name=bookSeatName,total=priceOf(t,name),x=dateLines(t.date);
+  let custName=$('bName').value.trim(),phone=$('bPhone').value.trim();
+  if(!custName)return alert('Customer er naam dao');
+  if(phone.length<10)return alert('Thik WhatsApp number dao');
+  let advance=+$('bAdvance').value||0;
+  let ticket=`🎫 Tomar Bus Ticket\nTravels: ${t.travels||''}\n${t.from} → ${t.to}\nDate: ${x.big}\n${x.sub}\nTime: ${t.time}\nSeat: ${name}\nNaam: ${custName}\nMot: ₹${total}\nAdvance: ₹${advance}\nBaki: ₹${total-advance}`;
   let msg=`🚌 Booking (Malik theke)\nTravels: ${t.travels||''}\n${t.from} → ${t.to}\nDate: ${x.big}\n${x.sub}\nTime: ${t.time}\nSeat: ${name}\nNaam: ${custName}\nMobile: ${phone}\nMot: ₹${total}\nAdvance: ₹${advance}\nBaki: ₹${total-advance}`;
+  $('confirmBtn').disabled=true;$('confirmBtn').textContent='⏳ Booking hocche...';
   try{
     await addDoc(collection(db,'bookings'),{tripId:t.id,seats:[name],
       name:custName,phone,total,advance,msg});
-    alert(name+' seat book hoye geche ✅\n'+custName);
-  }catch(e){alert('Book holo na: '+e.message)}};
+    alert('Booking complete ✅\nEbar WhatsApp khulbe, Send tipo');
+    window.open('https://wa.me/'+$('bCode').value+phone+'?text='+encodeURIComponent(ticket));
+    history.back();
+  }catch(e){alert('Book holo na: '+e.message)}
+  $('confirmBtn').disabled=false;
+  $('confirmBtn').textContent='✅ Booking Complete + WhatsApp e Ticket Pathao'};
 window.cancelSeat=async(name)=>{
   let b=bookings.find(x=>x.tripId===seatTrip.id&&x.seats.includes(name));
   if(!b)return;

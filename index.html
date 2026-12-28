@@ -19,8 +19,10 @@ input,select{width:100%;padding:14px;margin:5px 0 12px;border:1px solid #DCE8DF;
 .switch{display:flex;gap:8px;margin:10px 0}
 .switch button{flex:1;padding:18px 6px;border-radius:14px;border:2px solid #00A86B;background:#fff;color:#007A4D;font-weight:900;font-size:18px;cursor:pointer}
 .switch button.on{background:#00A86B;color:#fff}
-.trip{border:1px solid #DCE8DF;border-radius:14px;padding:13px;margin:10px 0;cursor:pointer}
-.bigdate{font-size:22px;font-weight:900;color:#007A4D;margin:6px 0 2px;line-height:1.3}
+.trip{border:3px solid;border-radius:18px;padding:0;margin:14px 0;cursor:pointer;overflow:hidden}
+.tripHead{color:#fff;padding:18px 14px;font-size:32px;font-weight:900;line-height:1.25;letter-spacing:.3px}
+.tripBody{padding:13px;line-height:1.6}
+.bigdate{font-size:22px;font-weight:900;margin:6px 0 2px;line-height:1.3}
 .bangladate{font-size:21px;font-weight:900;color:#123;line-height:1.4;margin-bottom:6px}
 .legend{display:flex;gap:14px;justify-content:center;font-size:13px;margin:12px;flex-wrap:wrap}
 .dot{width:16px;height:16px;border-radius:5px;display:inline-block;vertical-align:-3px;margin-right:4px}
@@ -105,6 +107,23 @@ let places=c=>c==='Nepal'?NEPAL:INDIA;
 function fillPlaces(sel,c){
   sel.innerHTML=places(c).map(p=>`<option>${p}</option>`).join('')}
 
+const COLORS=[
+ {main:'#007A4D',light:'#E6F5EC'},
+ {main:'#1565C0',light:'#E3F0FC'},
+ {main:'#C62828',light:'#FDE8E8'},
+ {main:'#6A1B9A',light:'#F3E8FA'},
+ {main:'#E65100',light:'#FFF0E2'},
+ {main:'#00838F',light:'#E0F4F6'},
+ {main:'#AD1457',light:'#FCE4EC'},
+ {main:'#4527A0',light:'#EAE6FA'},
+ {main:'#2E7D32',light:'#E8F5E9'},
+ {main:'#795548',light:'#F3E9E4'}];
+let colorMap={};
+function colorOf(t){
+  let key=t.ownerId||t.travels||'bus';
+  if(!(key in colorMap))colorMap[key]=COLORS[Object.keys(colorMap).length%COLORS.length];
+  return colorMap[key]}
+
 const EN_MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const EN_DAY=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const BN_DAY=['রবিবার','সোমবার','মঙ্গলবার','বুধবার','বৃহস্পতিবার','শুক্রবার','শনিবার'];
@@ -141,8 +160,11 @@ window.setSide=s=>{side=s;
   draw()};
 
 onSnapshot(query(collection(db,'trips'),orderBy('date')),snap=>{
-  trips=[];snap.forEach(d=>trips.push({id:d.id,...d.data()}));draw();
-  if(trip)drawSeats()});
+  trips=[];snap.forEach(d=>trips.push({id:d.id,...d.data()}));
+  colorMap={};
+  [...trips].sort((a,b)=>(a.travels||'').localeCompare(b.travels||''))
+    .forEach(t=>colorOf(t));
+  draw();if(trip)drawSeats()});
 onSnapshot(collection(db,'bookings'),snap=>{
   bookings=[];snap.forEach(d=>bookings.push({id:d.id,...d.data()}));draw();
   if(trip)drawSeats()});
@@ -154,16 +176,20 @@ function draw(){
   let today=new Date().toISOString().slice(0,10);
   let list=trips.filter(t=>t.date>=today&&
     (side==='toNepal'?country(t.to)==='Nepal':country(t.to)==='India'))
-    .sort((a,b)=>a.date.localeCompare(b.date)||a.time.localeCompare(b.time));
+    .sort((a,b)=>a.date.localeCompare(b.date)||
+      (a.travels||'').localeCompare(b.travels||'')||a.time.localeCompare(b.time));
   $('tripList').innerHTML=list.length?list.map(t=>{
-    let x=dateLines(t.date),free=30-bookedSeats(t.id).size;
-    return `<div class="trip" onclick="openSeats('${t.id}')">
-    <b>🏢 ${t.travels||''}</b><br><b>${routeFlag(t)}</b>
-    <div class="bigdate">📅 ${x.big}</div>
+    let x=dateLines(t.date),free=30-bookedSeats(t.id).size,c=colorOf(t);
+    return `<div class="trip" style="border-color:${c.main};background:${c.light}"
+      onclick="openSeats('${t.id}')">
+    <div class="tripHead" style="background:${c.main}">🏢 ${t.travels||'Bus Travels'}</div>
+    <div class="tripBody">
+    <b style="font-size:18px">${routeFlag(t)}</b>
+    <div class="bigdate" style="color:${c.main}">📅 ${x.big}</div>
     <div class="bangladate">${x.sub}</div>
     🕗 Time: ${t.time} | Khali seat: <b>${free} ta</b><br>
     Rate: Niche ₹${t.lower} | Single ₹${t.single} | Double ₹${t.double}<br>
-    <b>Seat dekhte tipo 👆</b></div>`}).join('')
+    <b>Seat dekhte tipo 👆</b></div></div>`}).join('')
    :'Ei dike ekhon kono bus nei'}
 window.openSeats=id=>{trip=trips.find(t=>t.id===id);selected=new Set();drawSeats();go(2)};
 function priceOf(s){return s[0]==='L'?trip.lower:s[0]==='S'?trip.single:trip.double}

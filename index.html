@@ -91,19 +91,28 @@ window.search=()=>{
   searched=true;drawTrips()};
 function soldSeats(id){let s=[];bookings.filter(b=>b.tripId===id)
   .forEach(b=>s.push(...b.seats));return s}
+function tripCard(t){
+  let left=30-soldSeats(t.id).length;
+  return `<div class="trip"><div class="travels">🏢 ${t.travels||'Bus Service'}</div>
+  <div class="route">${t.from} → ${t.to}</div>
+  📅 ${t.date} &nbsp; 🕗 ${t.time}<br>
+  Niche ₹${t.lower} | Single ₹${t.single} | Double ₹${t.double}<br>
+  <b>${left} ta seat khali</b>
+  <button class="btn" onclick="openTrip('${t.id}')">Seat Bechho →</button></div>`}
 function drawTrips(){
   if(!searched)return;
-  let list=trips.filter(t=>t.from===$('sFrom').value&&t.to===$('sTo').value&&t.date===$('sDate').value);
+  let route=trips.filter(t=>t.from===$('sFrom').value&&t.to===$('sTo').value);
+  let list=route.filter(t=>t.date===$('sDate').value);
   $('resultTitle').textContent=`${$('sFrom').value} → ${$('sTo').value} | ${$('sDate').value}`;
-  $('trips').innerHTML=list.length?list.map(t=>{
-    let left=30-soldSeats(t.id).length;
-    return `<div class="trip"><div class="travels">🏢 ${t.travels||'Bus Service'}</div>
-    <div class="route">${t.from} → ${t.to}</div>
-    📅 ${t.date} &nbsp; 🕗 ${t.time}<br>
-    Niche ₹${t.lower} | Single ₹${t.single} | Double ₹${t.double}<br>
-    <b>${left} ta seat khali</b>
-    <button class="btn" onclick="openTrip('${t.id}')">Seat Bechho →</button></div>`}).join('')
-   :'Ei date e ei route e kono bus nei 😔<br>Onno date diye search koro'}
+  if(list.length){$('trips').innerHTML=list.map(tripCard).join('');return}
+  let want=new Date($('sDate').value).getTime();
+  let near=route.filter(t=>t.date>=$('sDate').value)
+    .sort((a,b)=>Math.abs(new Date(a.date)-want)-Math.abs(new Date(b.date)-want))
+    .slice(0,4);
+  $('trips').innerHTML=near.length
+    ? 'Ei date e bus nei 😔<br><b>Kachakachi date e ei bus gulo ache:</b>'
+      +near.map(tripCard).join('')
+    : 'Ei route e ekhon kono bus nei 😔'}
 window.openTrip=id=>{trip=trips.find(t=>t.id===id);selected=[];
   $('tripTitle').textContent=`${trip.from} → ${trip.to}`;
   $('tripInfo').textContent=`${trip.travels||''} | ${trip.date} | ${trip.time}`;

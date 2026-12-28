@@ -145,10 +145,13 @@ color:#678;font-weight:900;font-size:16px;cursor:pointer}
 <section id="p6" class="page">
 <div class="head"><h1>❌ Seat Cancel Koro</h1><p id="cancelInfo"></p></div>
 <div class="card">
-<p style="font-size:17px;line-height:1.6">Ei seat ta cancel kore abar <b>khali</b> korte chao?</p>
+<p style="font-size:17px;line-height:1.6">Ei seat ta cancel kore abar <b>khali</b> korte chao?<br>
+Cancel hole customer ke <b>WhatsApp e khobor</b> jabe.</p>
+<label>Customer er WhatsApp desh</label>
+<select id="cCode"><option value="977">🇳🇵 Nepal +977</option><option value="91">🇮🇳 India +91</option></select>
 <label>Tomar login PIN dao</label>
 <input id="cPin" class="pinInput" type="password" inputmode="numeric" placeholder="••••">
-<button class="btn btnRed" id="cancelBtn" onclick="confirmCancel()">❌ Cancel Complete Koro</button>
+<button class="btn btnRed" id="cancelBtn" onclick="confirmCancel()">❌ Cancel Complete + Customer ke WhatsApp Koro</button>
 <button class="btn btn2" onclick="history.back()">← Na, Piche Jao</button>
 </div>
 </section>
@@ -385,7 +388,7 @@ window.confirmBooking=async()=>{
   $('confirmBtn').disabled=true;$('confirmBtn').textContent='⏳ Booking hocche...';
   try{
     await addDoc(collection(db,'bookings'),{tripId:t.id,seats:[name],
-      name:custName,phone,board,drop,total,advance,msg});
+      name:custName,phone,code:$('bCode').value,board,drop,total,advance,msg});
     alert('Booking complete ✅\nEbar WhatsApp khulbe, Send tipo');
     window.open('https://wa.me/'+$('bCode').value+phone+'?text='+encodeURIComponent(ticket));
     history.back();
@@ -398,11 +401,12 @@ window.cancelSeat=name=>{
   cancelSeatName=name;
   let t=seatTrip,x=dateLines(t.date);
   $('cancelInfo').innerHTML=`${routeFlag(t)}<br><b>${x.big}</b><br>${x.sub}<br>Seat: <b>${name}</b> | Naam: <b>${b.name}</b><br>Mobile: ${b.phone}<br>Uthbe: ${b.board||country(t.from)} | Nambe: ${b.drop||country(t.to)}`;
+  $('cCode').value=b.code||(country(b.board||t.from)==='Nepal'?'977':'91');
   $('cPin').value='';
   go(6)};
 window.confirmCancel=async()=>{
-  let name=cancelSeatName;
-  let b=bookings.find(x=>x.tripId===seatTrip.id&&x.seats.includes(name));
+  let name=cancelSeatName,t=seatTrip,x=dateLines(t.date);
+  let b=bookings.find(x=>x.tripId===t.id&&x.seats.includes(name));
   if(!b)return alert('Ei seat ta ar book nei');
   if($('cPin').value!==String(owner.pin))
     return alert('PIN bhul ❌ Seat cancel holo na');
@@ -411,15 +415,20 @@ window.confirmCancel=async()=>{
     let seats=b.seats.filter(s=>s!==name);
     if(!seats.length){await deleteDoc(doc(db,'bookings',b.id))}
     else{
-      let total=Math.max(0,(b.total||0)-priceOf(seatTrip,name));
+      let total=Math.max(0,(b.total||0)-priceOf(t,name));
       await updateDoc(doc(db,'bookings',b.id),{seats,total,
         advance:Math.min(b.advance||0,total),
         msg:b.msg+'\n❌ Cancel: '+name+' | Ekhon seat: '+seats.join(', ')+' | Mot ₹'+total});
     }
-    alert(name+' seat khali hoye geche ✅');
+    let notice=`❌ Tomar Ticket Cancel Hoye Geche\nTravels: ${owner.travels}\n${route(t)}\nDate: ${x.big}\n${x.sub}\nTime: ${t.time}\nCancel Seat: ${name}\nNaam: ${b.name}\nUthbe: ${b.board||country(t.from)}\nNambe: ${b.drop||country(t.to)}\nAdvance deya chilo: ₹${b.advance||0}\nTaka ferot er jonno travels e jogajog koro.`;
+    alert(name+' seat khali hoye geche ✅\nEbar WhatsApp khulbe, customer ke Send tipo');
+    let phone=String(b.phone).replace(/\D/g,'');
+    let wa=phone.length>10?phone:$('cCode').value+phone;
+    window.open('https://wa.me/'+wa+'?text='+encodeURIComponent(notice));
     history.back();
   }catch(e){alert('Cancel holo na: '+e.message)}
-  $('cancelBtn').disabled=false;$('cancelBtn').textContent='❌ Cancel Complete Koro'};
+  $('cancelBtn').disabled=false;
+  $('cancelBtn').textContent='❌ Cancel Complete + Customer ke WhatsApp Koro'};
 function drawSeats(){if(!seatTrip)return;let t=seatTrip,x=dateLines(t.date);
   $('seatTitle').textContent=routeFlag(t);
   let booked={};bookings.filter(b=>b.tripId===t.id)

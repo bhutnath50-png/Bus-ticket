@@ -28,12 +28,12 @@ box-shadow:0 8px 24px #0005;cursor:pointer}
 .switch{display:flex;gap:8px;margin:10px 0}
 .switch button{flex:1;padding:14px 6px;border-radius:14px;border:2px solid #00A86B;background:#fff;color:#007A4D;font-weight:900;font-size:15px;cursor:pointer}
 .switch button.on{background:#00A86B;color:#fff}
-.legend{display:flex;gap:14px;justify-content:center;font-size:13px;margin:12px}
+.legend{display:flex;gap:14px;justify-content:center;font-size:13px;margin:12px;flex-wrap:wrap}
 .dot{width:16px;height:16px;border-radius:5px;display:inline-block;vertical-align:-3px;margin-right:4px}
 .bus{border:3px solid #123;border-radius:34px 34px 20px 20px;padding:18px 12px;margin:14px;background:#F8FCF9}
 .driver{text-align:right;font-size:26px;margin-bottom:12px}
 .grid{display:grid;grid-template-columns:1fr 1fr 44px 1fr 1fr;gap:9px;align-items:center}
-.seat{min-height:52px;border-radius:12px;border:2px solid #00A86B;background:#fff;font-weight:800;font-size:13px;padding:4px}
+.seat{min-height:52px;border-radius:12px;border:2px solid #00A86B;background:#fff;font-weight:800;font-size:13px;padding:4px;cursor:pointer}
 .seat.sold{background:#D9DEDB;color:#667;border-color:#D9DEDB}
 .seat.sleeper{min-height:92px}
 .wide{grid-column:1/3}.wide2{grid-column:4/6}
@@ -95,8 +95,8 @@ box-shadow:0 8px 24px #0005;cursor:pointer}
 
 <section id="p4" class="page">
 <div class="head"><h1 id="seatTitle">Seat</h1><p id="seatInfo"></p></div>
-<div class="legend"><span><i class="dot" style="background:#fff;border:2px solid #00A86B"></i>Khali</span>
-<span><i class="dot" style="background:#D9DEDB"></i>Book hoyeche</span></div>
+<div class="legend"><span><i class="dot" style="background:#fff;border:2px solid #00A86B"></i>Khali, book korte tipo</span>
+<span><i class="dot" style="background:#D9DEDB"></i>Book hoyeche, cancel korte tipo</span></div>
 <div id="seatArea"></div>
 <div class="card"><button class="btn btn2" onclick="history.back()">← Piche</button></div>
 </section>
@@ -222,13 +222,50 @@ function draw(){if(!owner)return;
     <button class="btn btnRed small" onclick="event.stopPropagation();deleteTrip('${t.id}')">🗑️ Muche Dao</button></div>`}).join('')
    :'Ei dike kono bus nei'}
 window.openSeats=id=>{seatTrip=trips.find(t=>t.id===id);drawSeats();go(4)};
+function priceOf(t,s){return s[0]==='L'?t.lower:s[0]==='S'?t.single:t.double}
+window.bookSeat=async(name)=>{
+  let t=seatTrip,total=priceOf(t,name),x=dateLines(t.date);
+  if(!confirm(name+' seat ta book korbe?\n'+t.from+' → '+t.to+'\n'+x.big+'\nRate ₹'+total))return;
+  let custName=prompt('Customer er naam dao');
+  if(!custName)return;
+  let phone=prompt('Customer er mobile number dao');
+  if(phone===null)return;
+  if(phone.length<10)return alert('Thik mobile number dao');
+  let advText=prompt('Advance koto nile ₹','1000');
+  if(advText===null)return;
+  let advance=+advText||0;
+  let msg=`🚌 Booking (Malik theke)\nTravels: ${t.travels||''}\n${t.from} → ${t.to}\nDate: ${x.big}\n${x.sub}\nTime: ${t.time}\nSeat: ${name}\nNaam: ${custName}\nMobile: ${phone}\nMot: ₹${total}\nAdvance: ₹${advance}\nBaki: ₹${total-advance}`;
+  try{
+    await addDoc(collection(db,'bookings'),{tripId:t.id,seats:[name],
+      name:custName,phone,total,advance,msg});
+    alert(name+' seat book hoye geche ✅\n'+custName);
+  }catch(e){alert('Book holo na: '+e.message)}};
+window.cancelSeat=async(name)=>{
+  let b=bookings.find(x=>x.tripId===seatTrip.id&&x.seats.includes(name));
+  if(!b)return;
+  if(!confirm(name+' seat ta cancel kore abar khali korte chao?\nNaam: '+b.name))return;
+  let pin=prompt('Tomar login PIN dao');
+  if(pin===null)return;
+  if(pin!==String(owner.pin))return alert('PIN bhul ❌ Seat cancel holo na');
+  try{
+    let seats=b.seats.filter(s=>s!==name);
+    if(!seats.length){await deleteDoc(doc(db,'bookings',b.id))}
+    else{
+      let total=Math.max(0,(b.total||0)-priceOf(seatTrip,name));
+      await updateDoc(doc(db,'bookings',b.id),{seats,total,
+        advance:Math.min(b.advance||0,total),
+        msg:b.msg+'\n❌ Cancel: '+name+' | Ekhon seat: '+seats.join(', ')+' | Mot ₹'+total});
+    }
+    alert(name+' seat khali hoye geche ✅');
+  }catch(e){alert('Cancel holo na: '+e.message)}};
 function drawSeats(){if(!seatTrip)return;let t=seatTrip,x=dateLines(t.date);
   $('seatTitle').textContent=`${t.from} → ${t.to}`;
   let booked={};bookings.filter(b=>b.tripId===t.id)
     .forEach(b=>b.seats.forEach(s=>booked[s]=b.name));
   let sold=Object.keys(booked).length;
   $('seatInfo').innerHTML=`<b>${x.big}</b><br>${x.sub}<br>Time: ${t.time} | Book: ${sold} ta | Khali: ${30-sold} ta`;
-  let btn=(name,price,cls='')=>`<div class="seat ${cls} ${booked[name]?'sold':''}">
+  let btn=(name,price,cls='')=>`<div class="seat ${cls} ${booked[name]?'sold':''}"
+    onclick="${booked[name]?'cancelSeat':'bookSeat'}('${name}')">
     ${name}<br>₹${price}${booked[name]?'<br>'+booked[name]:''}</div>`;
   let h='<div class="bus"><div class="driver">🧑‍✈️</div><h3>Nicher Seat</h3><div class="grid">';
   for(let r=1;r<=4;r++){h+=btn('L'+(r*2-1),t.lower)+btn('L'+(r*2),t.lower)

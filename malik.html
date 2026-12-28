@@ -56,7 +56,6 @@ box-shadow:0 8px 24px #0005;cursor:pointer}
 
 <section id="p2" class="page">
 <div class="head"><h1 id="ownerTitle">🔐 Bus Malik</h1><p>Amar bus er list</p></div>
-
 <div id="addPanel">
 <div class="card">
 <button class="btn btn2" onclick="toggleRate()">💰 Rate Change</button>
@@ -78,7 +77,6 @@ box-shadow:0 8px 24px #0005;cursor:pointer}
 <label>Time</label><input type="time" id="oTime" value="20:00">
 <button class="btn" id="addBtn" onclick="addTrip()">✅ Bus Add Koro</button></div>
 </div>
-
 <div class="card"><h3>🚌 Amar Bus Gulo</h3>
 <div class="switch">
 <button id="swToKtm" class="on" onclick="setSide('toKtm')">Ghatal →<br>Kathmandu</button>
@@ -92,7 +90,7 @@ box-shadow:0 8px 24px #0005;cursor:pointer}
 <section id="p3" class="page">
 <div class="head"><h1>Passenger List</h1><p id="adminDate"></p></div>
 <div class="card" id="adminList"></div>
-<div class="card"><button class="btn btn2" onclick="go(2)">← Piche</button></div>
+<div class="card"><button class="btn btn2" onclick="history.back()">← Piche</button></div>
 </section>
 
 <section id="p4" class="page">
@@ -100,7 +98,7 @@ box-shadow:0 8px 24px #0005;cursor:pointer}
 <div class="legend"><span><i class="dot" style="background:#fff;border:2px solid #00A86B"></i>Khali</span>
 <span><i class="dot" style="background:#D9DEDB"></i>Book hoyeche</span></div>
 <div id="seatArea"></div>
-<div class="card"><button class="btn btn2" onclick="go(2)">← Piche</button></div>
+<div class="card"><button class="btn btn2" onclick="history.back()">← Piche</button></div>
 </section>
 </div>
 
@@ -144,8 +142,17 @@ $('oDate').addEventListener('change',async()=>{showOwnerDate();
     try{await updateDoc(doc(db,'owners',owner.id),{lastDate:owner.lastDate})}catch(e){}}});
 showOwnerDate();
 
-window.go=n=>{document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
-$('p'+n).classList.add('on');window.scrollTo(0,0)};
+let currentPage=1;
+history.replaceState({page:1},'');
+window.go=(n,fromBack)=>{
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
+  $('p'+n).classList.add('on');window.scrollTo(0,0);
+  if(!fromBack&&n!==currentPage)history.pushState({page:n},'');
+  currentPage=n};
+window.onpopstate=e=>{
+  let n=e.state&&e.state.page?e.state.page:(owner?2:1);
+  go(n,true)};
+
 window.toggleAdd=()=>{let p=$('addPanel'),open=p.style.display!=='block';
   p.style.display=open?'block':'none';
   $('floatBtn').textContent=open?'✖ Bondho Koro':'➕ Notun Bus';

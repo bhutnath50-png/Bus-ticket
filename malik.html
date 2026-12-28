@@ -20,6 +20,13 @@ input,select{width:100%;padding:14px;margin:5px 0 12px;border:1px solid #DCE8DF;
 .btnRed{background:#c00;color:#fff}
 .btnRed2{background:#fff;color:#c00;border:2px solid #c00}
 .small{width:auto;padding:9px 13px;font-size:14px}
+.saveRow{display:flex;align-items:center;justify-content:space-between;background:#F0FAF4;
+border-radius:14px;padding:13px;margin:6px 0 12px;font-weight:800}
+.saveRow small{display:block;color:#678;font-weight:600;margin-top:2px}
+.toggle{width:62px;height:34px;border-radius:999px;background:#CBD8CF;border:0;cursor:pointer;position:relative;flex:none}
+.toggle:after{content:'';position:absolute;left:4px;top:4px;width:26px;height:26px;border-radius:50%;background:#fff;transition:.2s}
+.toggle.on{background:#00A86B}
+.toggle.on:after{left:32px}
 .trip{border:1px solid #DCE8DF;border-radius:14px;padding:13px;margin:10px 0;cursor:pointer}
 .bigdate{font-size:22px;font-weight:900;color:#007A4D;margin:6px 0 2px;line-height:1.3}
 .bangladate{font-size:21px;font-weight:900;color:#123;line-height:1.4;margin-bottom:6px}
@@ -60,8 +67,12 @@ color:#678;font-weight:900;font-size:16px;cursor:pointer}
 <section id="p1" class="page on">
 <div class="head"><h1>🔐 Bus Malik</h1><p>Nijer travels er account e dhuko</p></div>
 <div class="card"><h3>Dhuko</h3>
-<label>Mobile number</label><input id="lPhone" type="tel" placeholder="98XXXXXXXX">
-<label>PIN</label><input id="lPin" type="password" inputmode="numeric" placeholder="PIN">
+<label>Mobile number</label><input id="lPhone" type="tel" autocomplete="username" placeholder="98XXXXXXXX">
+<label>PIN</label><input id="lPin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="PIN">
+<div class="saveRow">
+<div>💾 Auto Save<small>On thakle app khullei nije login hobe</small></div>
+<button class="toggle" id="saveToggle" onclick="toggleSave()"></button>
+</div>
 <button class="btn" onclick="login()">Dhuko →</button></div>
 <div class="card"><h3>Notun Travels? Account Kholo</h3>
 <label>Travels er naam</label><input id="rTravels" placeholder="Jemon: Sharma Travels">
@@ -205,6 +216,15 @@ const db=getFirestore(initializeApp(firebaseConfig));
 let $=id=>document.getElementById(id),trips=[],bookings=[],owner=null,side='toNepal',seatTrip=null,bookSeatName=null,cancelSeatName=null;
 $('oDate').value=localStorage.getItem('lastDate')||new Date().toISOString().slice(0,10);
 
+let autoSave=localStorage.getItem('malikAutoSave')==='1';
+function drawSaveToggle(){$('saveToggle').classList.toggle('on',autoSave)}
+window.toggleSave=()=>{
+  autoSave=!autoSave;
+  localStorage.setItem('malikAutoSave',autoSave?'1':'0');
+  if(!autoSave)localStorage.removeItem('malikLogin');
+  drawSaveToggle()};
+drawSaveToggle();
+
 const INDIA=['Panskura','Daspur','Ghatal','Arambagh','Bardhaman'];
 const NEPAL=['Narayanghat','Muglin','Kathmandu'];
 let country=p=>(p==='Nepal'||NEPAL.includes(p))?'Nepal':'India';
@@ -276,13 +296,21 @@ window.register=async()=>{
   let data={travels:$('rTravels').value,phone:$('rPhone').value,wa:$('rWa').value,
     pin:$('rPin').value,lower:3500,single:4000,double:8000,lastDate:$('oDate').value};
   let ref=await addDoc(collection(db,'owners'),data);
-  owner={id:ref.id,...data};start()};
-window.login=async()=>{
+  owner={id:ref.id,...data};
+  if(autoSave)localStorage.setItem('malikLogin',
+    JSON.stringify({phone:data.phone,pin:data.pin}));
+  start()};
+window.login=async(auto)=>{
   let snap=await getDocs(query(collection(db,'owners'),
     where('phone','==',$('lPhone').value),where('pin','==',$('lPin').value)));
-  if(snap.empty)return alert('Mobile ba PIN bhul');
+  if(snap.empty){
+    if(auto){localStorage.removeItem('malikLogin');return}
+    return alert('Mobile ba PIN bhul')}
   snap.forEach(d=>owner={id:d.id,...d.data()});
   owner.lower=owner.lower||3500;owner.single=owner.single||4000;owner.double=owner.double||8000;
+  if(autoSave)localStorage.setItem('malikLogin',
+    JSON.stringify({phone:$('lPhone').value,pin:$('lPin').value}));
+  else localStorage.removeItem('malikLogin');
   start()};
 function start(){$('ownerTitle').textContent='🏢 '+owner.travels;
   $('oLower').value=owner.lower;$('oSingle').value=owner.single;$('oDouble').value=owner.double;
@@ -301,7 +329,10 @@ window.saveRate=async()=>{
     {lower:owner.lower,single:owner.single,double:owner.double});
   $('rateBox').style.display='none';showRate();
   alert('Rate fix hoye geche ✅')};
-window.logout=()=>{owner=null;$('bottomNav').style.display='none';go(1,false,true)};
+window.logout=()=>{
+  owner=null;$('bottomNav').style.display='none';
+  localStorage.removeItem('malikLogin');
+  go(1,false,true)};
 onSnapshot(query(collection(db,'trips'),orderBy('date')),snap=>{
   trips=[];snap.forEach(d=>trips.push({id:d.id,...d.data()}));draw();drawDash();
   if(seatTrip)drawSeats()});
@@ -485,4 +516,13 @@ function showCustomerList(t){
   go(3)}
 window.customerList=()=>showCustomerList(seatTrip);
 window.passengers=id=>showCustomerList(trips.find(x=>x.id===id));
+
+if(autoSave){
+  try{
+    let saved=JSON.parse(localStorage.getItem('malikLogin')||'null');
+    if(saved&&saved.phone&&saved.pin){
+      $('lPhone').value=saved.phone;$('lPin').value=saved.pin;
+      login(true)}
+  }catch(e){}
+}
 </script></body></html>

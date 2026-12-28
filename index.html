@@ -17,6 +17,8 @@ input,select{width:100%;padding:14px;margin:5px 0 12px;border:1px solid #DCE8DF;
 .trip{border:1px solid #DCE8DF;border-radius:16px;padding:15px;margin:12px 0}
 .travels{font-size:13px;font-weight:800;color:#007A4D;text-transform:uppercase}
 .route{font-size:19px;font-weight:800;margin:3px 0}
+.bigdate{font-size:23px;font-weight:900;color:#007A4D;margin:8px 0 2px;line-height:1.25}
+.subdate{font-size:16px;font-weight:700;color:#345;line-height:1.5;margin-bottom:6px}
 .legend{display:flex;gap:14px;justify-content:center;font-size:13px;margin:12px}
 .dot{width:16px;height:16px;border-radius:5px;display:inline-block;vertical-align:-3px;margin-right:4px}
 .bus{border:3px solid #123;border-radius:34px 34px 20px 20px;padding:18px 12px;margin:14px;background:#F8FCF9}
@@ -39,6 +41,7 @@ input,select{width:100%;padding:14px;margin:5px 0 12px;border:1px solid #DCE8DF;
 <label>Kothay</label><select id="sTo">
 <option>Panskura</option><option>Ghatal</option><option>Bardhaman</option><option>Kathmandu</option></select>
 <label>Date</label><input type="date" id="sDate">
+<div class="subdate" id="searchDateShow"></div>
 <button class="btn" onclick="search()">🔍 Bus Khujo</button>
 </div>
 <div class="card"><h3 id="resultTitle">Bus</h3><div id="trips">Upor e search koro 👆</div></div>
@@ -78,6 +81,30 @@ messagingSenderId:"761983055213",appId:"1:761983055213:web:162d663d44d8d7255a966
 const db=getFirestore(initializeApp(firebaseConfig));
 let $=id=>document.getElementById(id),trips=[],bookings=[],trip=null,selected=[],searched=false;
 $('sDate').value=new Date().toISOString().slice(0,10);
+
+const EN_MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const EN_DAY=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const BN_DAY=['Robibar','Sombar','Mongolbar','Budhbar','Brihospotibar','Shukrobar','Shonibar'];
+const BN_MON=['Boishakh','Joishtho','Asharh','Srabon','Bhadro','Ashwin','Kartik','Agrahayan','Poush','Magh','Falgun','Choitro'];
+function banglaDate(d){
+  let starts=[[3,14],[4,15],[5,15],[6,16],[7,16],[8,16],[9,17],[10,16],[11,16],[0,15],[1,14],[2,15]];
+  let y=d.getFullYear(),m=d.getMonth(),day=d.getDate();
+  let idx=-1,start=null;
+  for(let i=0;i<12;i++){let s=new Date(y,starts[i][0],starts[i][1]);
+    if(d>=s){idx=i;start=s}}
+  if(idx===-1){idx=11;start=new Date(y-1,2,15)}
+  let bDay=Math.floor((d-start)/86400000)+1;
+  let bYear=(m>3||(m===3&&day>=14))?y-593:y-594;
+  return bDay+' '+BN_MON[idx]+' '+bYear}
+function dateLines(ds){
+  let d=new Date(ds+'T00:00:00');
+  return {big:d.getDate()+' '+EN_MON[d.getMonth()]+' '+d.getFullYear()+', '+EN_DAY[d.getDay()],
+    sub:'Bangla: '+banglaDate(d)+', '+BN_DAY[d.getDay()]}}
+function showSearchDate(){if(!$('sDate').value)return;
+  let x=dateLines($('sDate').value);
+  $('searchDateShow').innerHTML='<span class="bigdate">'+x.big+'</span><br>'+x.sub}
+$('sDate').addEventListener('change',showSearchDate);showSearchDate();
+
 window.go=n=>{document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
 $('p'+n).classList.add('on');window.scrollTo(0,0)};
 onSnapshot(query(collection(db,'trips'),orderBy('date')),snap=>{
@@ -92,10 +119,11 @@ window.search=()=>{
 function soldSeats(id){let s=[];bookings.filter(b=>b.tripId===id)
   .forEach(b=>s.push(...b.seats));return s}
 function tripCard(t){
-  let left=30-soldSeats(t.id).length;
+  let left=30-soldSeats(t.id).length,x=dateLines(t.date);
   return `<div class="trip"><div class="travels">🏢 ${t.travels||'Bus Service'}</div>
   <div class="route">${t.from} → ${t.to}</div>
-  📅 ${t.date} &nbsp; 🕗 ${t.time}<br>
+  <div class="bigdate">📅 ${x.big}</div>
+  <div class="subdate">${x.sub}<br>🕗 Time: ${t.time}</div>
   Niche ₹${t.lower} | Single ₹${t.single} | Double ₹${t.double}<br>
   <b>${left} ta seat khali</b>
   <button class="btn" onclick="openTrip('${t.id}')">Seat Bechho →</button></div>`}
@@ -103,7 +131,7 @@ function drawTrips(){
   if(!searched)return;
   let route=trips.filter(t=>t.from===$('sFrom').value&&t.to===$('sTo').value);
   let list=route.filter(t=>t.date===$('sDate').value);
-  $('resultTitle').textContent=`${$('sFrom').value} → ${$('sTo').value} | ${$('sDate').value}`;
+  $('resultTitle').textContent=`${$('sFrom').value} → ${$('sTo').value}`;
   if(list.length){$('trips').innerHTML=list.map(tripCard).join('');return}
   let want=new Date($('sDate').value).getTime();
   let near=route.filter(t=>t.date>=$('sDate').value)
@@ -114,8 +142,9 @@ function drawTrips(){
       +near.map(tripCard).join('')
     : 'Ei route e ekhon kono bus nei 😔'}
 window.openTrip=id=>{trip=trips.find(t=>t.id===id);selected=[];
+  let x=dateLines(trip.date);
   $('tripTitle').textContent=`${trip.from} → ${trip.to}`;
-  $('tripInfo').textContent=`${trip.travels||''} | ${trip.date} | ${trip.time}`;
+  $('tripInfo').innerHTML=`${trip.travels||''}<br><b>${x.big}</b><br>${x.sub}<br>Time: ${trip.time}`;
   drawSeats();go(2)};
 function seatBtn(name,price,sold,cls=''){
   let st=sold.includes(name)?'sold':selected.includes(name)?'sel':'';
@@ -140,12 +169,14 @@ window.toggleSeat=s=>{selected=selected.includes(s)?selected.filter(x=>x!==s):[.
   drawSeats()};
 function updateTotal(){let total=selected.reduce((a,s)=>a+priceOf(s),0);
   $('total').textContent=selected.length?selected.join(', ')+' = ₹'+total:'Seat bechho';
-  $('summary').textContent=selected.length?`${trip.travels||''} ${trip.from} → ${trip.to} | ${trip.date} | Seat ${selected.join(', ')} | Mot ₹${total}`:''}
+  if(selected.length){let x=dateLines(trip.date);
+    $('summary').innerHTML=`${trip.travels||''} ${trip.from} → ${trip.to}<br><b>${x.big}</b><br>${x.sub}<br>Seat ${selected.join(', ')} | Mot ₹${total}`}}
 window.book=async()=>{
   if(!selected.length)return alert('Age seat bechho');
   if(!$('cName').value||$('cPhone').value.length<10)return alert('Naam ar thik mobile number dao');
   let total=selected.reduce((a,s)=>a+priceOf(s),0),adv=+$('cAdvance').value||0;
-  let msg=`🚌 Notun Booking\nTravels: ${trip.travels||''}\n${trip.from} → ${trip.to}\nDate: ${trip.date} Time: ${trip.time}\nSeat: ${selected.join(', ')}\nNaam: ${$('cName').value}\nMobile: ${$('cPhone').value}\nMot: ₹${total}\nAdvance: ₹${adv}\nBaki: ₹${total-adv}`;
+  let x=dateLines(trip.date);
+  let msg=`🚌 Notun Booking\nTravels: ${trip.travels||''}\n${trip.from} → ${trip.to}\nDate: ${x.big}\nBangla: ${banglaDate(new Date(trip.date+'T00:00:00'))}\nTime: ${trip.time}\nSeat: ${selected.join(', ')}\nNaam: ${$('cName').value}\nMobile: ${$('cPhone').value}\nMot: ₹${total}\nAdvance: ₹${adv}\nBaki: ₹${total-adv}`;
   $('bookBtn').disabled=true;$('bookBtn').textContent='⏳ Booking hocche...';
   try{
     await addDoc(collection(db,'bookings'),{tripId:trip.id,seats:selected,
